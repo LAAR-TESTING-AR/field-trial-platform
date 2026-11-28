@@ -840,7 +840,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       const cols = activeColumns();
       const columnLabel = cols.length === 2 ? `Columns ${cols[0]}-${cols[1]}` : `Column ${cols[0]}`;
       bar.innerHTML = `
-        <div><b>SHIFT BLOCK</b><span>${columnLabel} · Range ${from}-${to} · ${count} plots</span></div>
+        <div><b>PLOT SELECTION</b><span>${columnLabel} · Range ${from}-${to} · ${count} plots · use Field Actions for issues</span></div>
         <div class="fb-shift-gesture-actions">
           <button type="button" data-action="individual" style="${state.selectionMode === 'individual' ? 'background:#174c31;color:#fff;' : ''}">INDIVIDUAL</button>
           <button type="button" data-action="machine" style="${state.selectionMode === 'machine' ? 'background:#174c31;color:#fff;' : ''}">MAQUINADA</button>
@@ -1744,25 +1744,36 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
           });
 
           actionsPanel.querySelector("#fieldBookSaveExecution")?.addEventListener("click", async(event) => {
-            const saveBtn=event.currentTarget; const original=saveBtn.textContent; saveBtn.disabled=true; saveBtn.textContent="SAVING...";
-            const comment = actionsPanel.querySelector("#fieldBookExecutionComment")?.value || "";
-            if (!statusSeleccionado) { saveBtn.disabled=false; saveBtn.textContent=original; alert("Seleccioná Refilled, Lost u Observation."); return; }
-            guardarEvento(aoiId, plot.range, plot.column, statusSeleccionado, comment);
-            refrescarIssuesEnPantalla(aoiId, layout);
-            const evento = leerEventos(aoiId)[claveEvento(aoiId, plot.range, plot.column)]; aplicarMarcaBoton(btn, evento);
-            const msg = actionsPanel.querySelector("#fieldBookExecutionMsg");
-            try { await guardarPlotEventRemoto(aoiId,plot.range,plot.column,statusSeleccionado,comment); if(msg){msg.textContent="✓ Sincronizado con SharePoint DEV";msg.style.color="#0b6b3a";msg.style.fontWeight="800";} }
-            catch(error) { console.error(error); if(msg){msg.textContent="⚠ Guardado local · Pending sync";msg.style.color="#995c00";msg.style.fontWeight="800";} }
-            saveBtn.disabled=false; saveBtn.textContent=original;
-            // Refresh the selected plot immediately so Current issue and Restore to Normal
-            // reflect the incident just saved without requiring the user to leave/reselect it.
-            btn.click();
+            const saveBtn=event.currentTarget;
+            const original=saveBtn.textContent;
+            const selected=[...contenido.querySelectorAll(".field-book-real-plot.fb-shift-selected")];
+            const buttons=selected.length ? selected : [btn];
+            const targets=buttons.map(targetBtn=>({btn:targetBtn,plot:porCoord.get(`${targetBtn.dataset.range}|${targetBtn.dataset.column}`)})).filter(item=>item.plot);
+            const comment=actionsPanel.querySelector("#fieldBookExecutionComment")?.value || "";
+            if(!statusSeleccionado){alert("Seleccioná Refilled, Lost u Observation.");return;}
+            if(!targets.length){alert("No se encontraron parcelas seleccionadas.");return;}
+            const label=targets.length===1 ? "1 PLOT" : `${targets.length} PLOTS`;
+            saveBtn.disabled=true;saveBtn.textContent=`SAVING ${label}...`;
+            targets.forEach(item=>{guardarEvento(aoiId,item.plot.range,item.plot.column,statusSeleccionado,comment);const saved=leerEventos(aoiId)[claveEvento(aoiId,item.plot.range,item.plot.column)];aplicarMarcaBoton(item.btn,saved);});
+            refrescarIssuesEnPantalla(aoiId,layout);
+            let pending=0;
+            for(const item of targets){try{await guardarPlotEventRemoto(aoiId,item.plot.range,item.plot.column,statusSeleccionado,comment);}catch(error){pending+=1;console.error(error);}}
+            const msg=actionsPanel.querySelector("#fieldBookExecutionMsg");
+            if(msg){msg.textContent=pending?`⚠ ${label} guardados · ${pending} pending sync`:`✓ ${label} sincronizados`;msg.style.color=pending?"#995c00":"#0b6b3a";msg.style.fontWeight="800";}
+            saveBtn.disabled=false;saveBtn.textContent=original;
+            if(targets.length===1)btn.click();
           });
 
           actionsPanel.querySelector("#fieldBookRestoreNormal")?.addEventListener("click", async() => {
-            restaurarNormal(aoiId, plot.range, plot.column); refrescarIssuesEnPantalla(aoiId, layout); aplicarMarcaBoton(btn, null);
-            try { await guardarPlotEventRemoto(aoiId,plot.range,plot.column,"Normal",""); } catch(error) { console.error(error); alert("Restaurado localmente; sincronización pendiente."); }
-            btn.click();
+            const selected=[...contenido.querySelectorAll(".field-book-real-plot.fb-shift-selected")];
+            const buttons=selected.length ? selected : [btn];
+            const targets=buttons.map(targetBtn=>({btn:targetBtn,plot:porCoord.get(`${targetBtn.dataset.range}|${targetBtn.dataset.column}`)})).filter(item=>item.plot);
+            targets.forEach(item=>{restaurarNormal(aoiId,item.plot.range,item.plot.column);aplicarMarcaBoton(item.btn,null);});
+            refrescarIssuesEnPantalla(aoiId,layout);
+            let pending=0;
+            for(const item of targets){try{await guardarPlotEventRemoto(aoiId,item.plot.range,item.plot.column,"Normal","");}catch(error){pending+=1;console.error(error);}}
+            if(pending)alert(`${targets.length} parcelas restauradas localmente; ${pending} pendientes de sincronización.`);
+            if(targets.length===1)btn.click();
           });
 
           actionsPanel.querySelector("#fieldBookRemoveShift")?.addEventListener("click", async e => {
