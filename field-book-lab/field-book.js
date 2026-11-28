@@ -1258,14 +1258,75 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     }));
   }
 
+  function escaparXml(valor) {
+    return String(valor ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+  }
+  function crearFieldMapSvg(aoiId) {
+    const layoutReal=layoutsEmbebidos[aoiId];
+    if(!layoutReal?.plots?.length) throw new Error("No hay plano disponible para esta AOI");
+    const layout=layoutReal.layout||{};
+    const columns=[];const ranges=[];
+    for(let c=Number(layout.columnMin);c<=Number(layout.columnMax);c++)columns.push(c);
+    for(let r=Number(layout.rangeMax);r>=Number(layout.rangeMin);r--)ranges.push(r);
+    const porCoord=new Map(layoutReal.plots.map(plot=>[`${plot.range}|${plot.column}`,plot]));
+    const eventos=leerEventos(aoiId);
+    const colores=["#dff3e7","#e5ecff","#fff0d8","#f3e4ff","#dff4f7","#ffe3e3","#edf1d4","#f6e8cf","#e8e8ff"];
+    const colorPorExperimento=new Map((layoutReal.experiments||[]).map((exp,i)=>[exp.name,(exp.type==="BUFFER"||normalizar(exp.name)==="buffer")?"#e2e5e3":colores[i%colores.length]]));
+    const cellW=52,cellH=34,gapX=3,gapY=3,labelW=48,left=74,top=92;
+    const width=left+columns.length*(cellW+gapX)+26;
+    const height=top+ranges.length*(cellH+gapY)+92;
+    const visit=leerVisit(aoiId),loc=obtenerLocationSetting(aoiId)||{};
+    const out=[];
+    out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`);
+    out.push(`<rect width="100%" height="100%" fill="#f7faf8"/>`);
+    out.push(`<text x="24" y="31" font-family="Arial" font-size="20" font-weight="800" fill="#174c31">FIELD EXECUTION MAP · ${escaparXml(aoiId)}</text>`);
+    out.push(`<text x="24" y="53" font-family="Arial" font-size="11" fill="#607067">${escaparXml(loc.Location||"")} · ${escaparXml(loc.Crop||layoutReal.crop||"")} · Operator: ${escaparXml(visit.operatorEmail||"-")} · Planter: ${escaparXml(visit.planterId||"-")}</text>`);
+    columns.forEach((column,index)=>{const x=left+index*(cellW+gapX);out.push(`<text x="${x+cellW/2}" y="78" text-anchor="middle" font-family="Arial" font-size="9" font-weight="800" fill="#44594d">C${column}</text>`);});
+    ranges.forEach((range,rowIndex)=>{
+      const y=top+rowIndex*(cellH+gapY);
+      out.push(`<rect x="18" y="${y}" width="${labelW}" height="${cellH}" rx="5" fill="#eef6f1"/>`);
+      out.push(`<text x="${18+labelW/2}" y="${y+21}" text-anchor="middle" font-family="Arial" font-size="10" font-weight="800" fill="#174c31">R${range}</text>`);
+      columns.forEach((column,colIndex)=>{
+        const x=left+colIndex*(cellW+gapX),plot=porCoord.get(`${range}|${column}`);
+        if(!plot){out.push(`<rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="4" fill="none" stroke="#e2e9e5" stroke-dasharray="3 2"/>`);return;}
+        const buffer=plot.type==="BUFFER"||normalizar(plot.experimentName)==="buffer";
+        const fill=buffer?"#e2e5e3":(colorPorExperimento.get(plot.experimentName)||"#e7ece9");
+        const evento=eventos[claveEvento(aoiId,range,column)],shift=shiftParaPlot(aoiId,range,column);
+        const cfg=evento?estadosEjecucion[evento.status]:shift?shiftConfig:null;
+        const mark=evento?estadosEjecucion[evento.status]?.simbolo:shift?simboloShift(shift.offset):"";
+        out.push(`<rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="4" fill="${fill}" stroke="${cfg?.color||"#bfcac3"}" stroke-width="${cfg?2:1}"/>`);
+        out.push(`<text x="${x+cellW/2}" y="${y+21}" text-anchor="middle" font-family="Arial" font-size="9" font-weight="700" fill="#59665e">${range}-${column}</text>`);
+        if(mark){out.push(`<rect x="${x+37}" y="${y+2}" width="13" height="13" rx="3" fill="${cfg.color}"/><text x="${x+43.5}" y="${y+12}" text-anchor="middle" font-family="Arial" font-size="9" font-weight="900" fill="#fff">${escaparXml(mark)}</text>`);}
+      });
+    });
+    const legendY=height-42;
+    [["R","Refilled","#995c00"],["X","Lost","#8b2d2d"],["!","Observation","#674d9b"],["↕","Shift Block","#315d91"]].forEach(([mark,label,color],i)=>{const x=24+i*135;out.push(`<rect x="${x}" y="${legendY-13}" width="18" height="18" rx="4" fill="${color}"/><text x="${x+9}" y="${legendY}" text-anchor="middle" font-family="Arial" font-size="10" font-weight="900" fill="#fff">${mark}</text><text x="${x+25}" y="${legendY}" font-family="Arial" font-size="10" fill="#526158">${label}</text>`);});
+    out.push(`</svg>`);
+    return out.join("");
+  }
+  function abrirFieldMapImage(aoiId,download=false) {
+    try {
+      const svg=crearFieldMapSvg(aoiId);
+      const blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      if(download){const link=document.createElement("a");link.href=url;link.download=`${aoiId}-field-execution-map.svg`;document.body.appendChild(link);link.click();link.remove();}
+      else {const opened=window.open(url,"_blank");if(!opened) alert("El navegador bloqueó la nueva ventana. Permití pop-ups para abrir el mapa.");}
+      setTimeout(()=>URL.revokeObjectURL(url),120000);
+    } catch(error) { console.error(error);alert(`No se pudo generar el mapa: ${error.message}`); }
+  }
   function abrirFieldBookReportPreview(aoiId) {
     document.getElementById("fieldBookReportPreview")?.remove();
-    const visit=leerVisit(aoiId),loc=obtenerLocationSetting(aoiId)||{},issues=metricasIssues(aoiId),checklist=metricasChecklist(aoiId),answers=leerChecklist(aoiId);
+    const visit=leerVisit(aoiId),loc=obtenerLocationSetting(aoiId)||{},issues=metricasIssues(aoiId),checklist=metricasChecklist(aoiId),answers=leerChecklist(aoiId),layoutReal=layoutsEmbebidos[aoiId];
     let coords={};try{coords=JSON.parse(localStorage.getItem(`fieldBookChecklistCoordinates:${aoiId}`)||"{}");}catch(_){}
     const attention=checklistTemplate.filter(i=>["Observation","Problem","Pending"].includes(answers[i.id]?.status||"Pending"));
-    const overlay=document.createElement("div");overlay.id="fieldBookReportPreview";overlay.style.cssText="position:fixed;inset:0;z-index:60000;background:rgba(8,24,15,.65);overflow:auto;padding:18px;box-sizing:border-box";
-    overlay.innerHTML=`<article style="width:min(1100px,100%);margin:auto;background:#f7faf8;border-radius:18px;overflow:hidden"><header style="padding:20px;background:linear-gradient(135deg,#174c31,#0b6b3a);color:#fff"><div style="display:flex;justify-content:space-between;gap:12px"><div><small style="font-weight:950;letter-spacing:.14em">FIELD BOOK REPORT · PREVIEW</small><h1 style="margin:5px 0">${aoiId}</h1><div>${loc.Location||"-"} · ${loc.Crop||"-"} · ${loc.Season||"-"}</div></div><button data-close-report style="width:38px;height:38px;border-radius:50%;border:1px solid #fff;background:transparent;color:#fff;font-size:22px">×</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:10px"><span>OPERATOR · ${visit.operatorEmail||"-"}</span><span>PLANTER · ${visit.planterId||"-"}</span><span>STATUS · ${(visit.status||"Not started").toUpperCase()}</span></div></header><div style="padding:18px;display:grid;gap:15px"><section><b>FIELD EXECUTION SUMMARY</b><div style="display:grid;grid-template-columns:repeat(5,minmax(90px,1fr));gap:8px;margin-top:8px">${[["Refilled",issues.refilled],["Lost",issues.lost],["Observations",issues.observations],["Shift Blocks",issues.shifts],["Total",issues.total]].map(([l,v])=>`<div style="padding:10px;border:1px solid #d9e3dd;border-radius:9px;background:#fff"><small>${l}</small><strong style="display:block;font-size:22px">${v}</strong></div>`).join("")}</div></section><section><b>FIELD MAP</b><div id="fbReportMap" style="margin-top:8px;padding:10px;border:1px solid #d9e3dd;border-radius:10px;background:#fff;overflow:auto"></div></section><section><b>CHECKLIST SUMMARY</b><div style="display:grid;grid-template-columns:repeat(4,minmax(90px,1fr));gap:8px;margin-top:8px">${[["Completed",checklist.completed],["Observations",checklist.observations],["Problems",checklist.problems],["Pending",checklist.pending]].map(([l,v])=>`<div style="padding:10px;border:1px solid #d9e3dd;border-radius:9px;background:#fff"><small>${l}</small><strong style="display:block;font-size:20px">${v}</strong></div>`).join("")}</div>${attention.length?`<div style="display:grid;gap:5px;margin-top:8px">${attention.map(i=>{const r=answers[i.id]||{status:"Pending",comment:""};return `<div style="padding:8px;border:1px solid #e0e7e3;border-radius:8px;background:#fff"><b>${i.label}</b> · ${r.status}${r.comment?`<div style="font-size:10px">${r.comment}</div>`:""}</div>`}).join("")}</div>`:""}</section><section><b>FIELD COORDINATES</b><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">${[1,2,3,4].map(n=>{const c=coords[n];return `<div style="padding:9px;border:1px solid #d9e3dd;border-radius:8px;background:#fff"><b>Corner ${n}</b><div>${c?`${Number(c.latitude).toFixed(6)}, ${Number(c.longitude).toFixed(6)}`:"No coordinate"}</div></div>`}).join("")}</div></section><div style="padding:10px;border:1px dashed #b8c8bf;border-radius:9px;text-align:center;font-size:10px">PREVIEW ONLY · PDF export will be enabled after layout approval.</div></div></article>`;
-    document.body.appendChild(overlay);const source=document.querySelector("#fieldBookIssuesView .fb-issues-map-viewport"),target=overlay.querySelector("#fbReportMap");if(source&&target){const clone=source.cloneNode(true);clone.querySelectorAll("button").forEach(b=>{b.disabled=true;b.style.cursor="default"});clone.style.maxHeight="none";target.appendChild(clone)}else target.innerHTML="Map preview unavailable";overlay.querySelector("[data-close-report]").onclick=()=>overlay.remove();
+    const events=leerEventos(aoiId),shifts=leerBlockShifts(aoiId);
+    const details=Object.entries(events).map(([key,event])=>{const parts=key.split("|");return `<div class="fb-report-detail"><b>${parts[1]}-${parts[2]}</b><span>${event.status}</span>${event.comment?`<small>${event.comment}</small>`:""}</div>`;}).join("")+shifts.map(shift=>`<div class="fb-report-detail"><b>Column ${shift.column} · Range ${shift.startRange}-${shift.endRange}</b><span>Shift ${Number(shift.offset)>0?"+":""}${shift.offset}</span>${shift.comment?`<small>${shift.comment}</small>`:""}</div>`).join("");
+    const overlay=document.createElement("div");overlay.id="fieldBookReportPreview";overlay.className="fb-report-overlay";
+    overlay.innerHTML=`<article class="fb-report"><header class="fb-report-header"><div><small>FIELD BOOK REPORT · PREVIEW</small><h1>${aoiId}</h1><p>${loc.Location||"-"} · ${loc.Crop||layoutReal?.crop||"-"} · ${loc.Season||layoutReal?.plantingSeason||"-"}</p></div><button data-close-report type="button">×</button><div class="fb-report-meta"><span><b>OPERATOR</b> · ${visit.operatorEmail||"-"}</span><span><b>PLANTER</b> · ${visit.planterId||"-"}</span><span><b>STATUS</b> · ${(visit.status||"Not started").toUpperCase()}</span></div></header><main class="fb-report-body"><section><h2>FIELD EXECUTION SUMMARY</h2><div class="fb-report-kpis fb-report-kpis-five">${[["Refilled",issues.refilled],["Lost",issues.lost],["Observations",issues.observations],["Shift Blocks",issues.shifts],["Total",issues.total]].map(([l,v])=>`<div><small>${l}</small><strong>${v}</strong></div>`).join("")}</div></section><section class="fb-report-map-link"><div><h2>FIELD MAP</h2><p>Mapa completo de ejecución, incidencias y desplazamientos. Se abre como imagen SVG independiente para recorrerlo y ampliarlo.</p><small>${layoutReal?.layout?`${layoutReal.layout.rangeMin}-${layoutReal.layout.rangeMax} Ranges · C${layoutReal.layout.columnMin}-C${layoutReal.layout.columnMax}`:""}</small></div><div class="fb-report-map-actions"><button data-open-map type="button">OPEN MAP IMAGE</button><button data-download-map type="button">DOWNLOAD SVG</button></div></section><section><h2>ISSUES DETAIL</h2><div class="fb-report-details">${details||'<div class="fb-report-empty">No issues registered.</div>'}</div></section><section><h2>CHECKLIST SUMMARY</h2><div class="fb-report-kpis">${[["Completed",checklist.completed],["Observations",checklist.observations],["Problems",checklist.problems],["Pending",checklist.pending]].map(([l,v])=>`<div><small>${l}</small><strong>${v}</strong></div>`).join("")}</div><div class="fb-report-details">${attention.map(i=>{const r=answers[i.id]||{status:"Pending",comment:""};return `<div class="fb-report-detail"><b>${i.label}</b><span>${r.status}</span>${r.comment?`<small>${r.comment}</small>`:""}</div>`}).join("")}</div></section><section><h2>FIELD COORDINATES</h2><div class="fb-report-coordinates">${[1,2,3,4].map(n=>{const c=coords[n];return `<div><b>Corner ${n}</b><span>${c?`${Number(c.latitude).toFixed(6)}, ${Number(c.longitude).toFixed(6)}`:"No coordinate"}</span></div>`}).join("")}</div></section><div class="fb-report-note">PREVIEW ONLY · PDF export will be enabled after layout approval.</div></main></article>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector("[data-close-report]").onclick=()=>overlay.remove();
+    overlay.querySelector("[data-open-map]").onclick=()=>abrirFieldMapImage(aoiId,false);
+    overlay.querySelector("[data-download-map]").onclick=()=>abrirFieldMapImage(aoiId,true);
   }
 
   function crearIssuesHTML(aoiId, layout) {
