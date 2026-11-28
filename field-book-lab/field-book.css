@@ -1332,3 +1332,32 @@ html,body{max-width:100%;overflow-x:hidden}
 .fb-issue-accordion-body .field-book-issue-link{width:100%;padding:9px 10px;text-align:left;border:1px solid #d9e3dd;border-radius:8px;background:#fff;cursor:pointer}.fb-issue-accordion-body .field-book-issue-link strong{display:block;color:#174c31}.fb-issue-accordion-body .field-book-issue-link span{display:block;margin-top:3px;color:#6c7a72;font-size:10px}
 .fb-report-accordion{margin-top:7px}.fb-report-accordion[data-kind="Refilled"]{border-left:4px solid #995c00}.fb-report-accordion[data-kind="Lost"]{border-left:4px solid #8b2d2d}.fb-report-accordion[data-kind="Observation"]{border-left:4px solid #674d9b}.fb-report-accordion[data-kind="Shift"]{border-left:4px solid #315d91}
 .fb-report-accordion[data-kind="Refilled"] summary{background:#fff3d6;color:#754800}.fb-report-accordion[data-kind="Lost"] summary{background:#fdeaea;color:#7d2929}.fb-report-accordion[data-kind="Observation"] summary{background:#f2edfb;color:#5e478d}.fb-report-accordion[data-kind="Shift"] summary{background:#eaf2fb;color:#315d91}
+
+
+/* =========================================================
+   V20 - REPORT PDF EXPORT
+   ========================================================= */
+.fb-report-header-actions{display:flex;align-items:center;gap:7px}
+.fb-report-header-actions button{height:38px;border:1px solid rgba(255,255,255,.7);border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:9px;font-weight:950;cursor:pointer;padding:0 12px}
+.fb-report-header-actions [data-close-report]{width:38px;border-radius:50%;font-size:22px;padding:0}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  body.field-book-print-report>*:not(#fieldBookReportPreview){display:none!important}
+  body.field-book-print-report{background:#fff!important;overflow:visible!important}
+  body.field-book-print-report #fieldBookReportPreview{position:static!important;inset:auto!important;display:block!important;overflow:visible!important;padding:0!important;background:#fff!important}
+  body.field-book-print-report .fb-report{width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+  body.field-book-print-report .fb-report-header-actions,
+  body.field-book-print-report .fb-report-map-actions,
+  body.field-book-print-report .fb-report-note{display:none!important}
+  body.field-book-print-report .fb-report-header{background:#174c31!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.field-book-print-report .fb-report-body{display:block!important;padding:12px!important}
+  body.field-book-print-report .fb-report-body>section{margin-bottom:14px;break-inside:avoid-page}
+  body.field-book-print-report details{display:block!important;break-inside:auto}
+  body.field-book-print-report details>summary{display:flex!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.field-book-print-report details>.fb-report-details{display:grid!important}
+  body.field-book-print-report .fb-report-detail{break-inside:avoid-page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.field-book-print-report .fb-report-kpis>div,
+  body.field-book-print-report .fb-report-map-link,
+  body.field-book-print-report .fb-report-coordinates>div{break-inside:avoid-page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.field-book-print-report .fb-report-map-link{display:block!important}
+}
