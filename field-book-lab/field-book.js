@@ -1442,6 +1442,13 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
   }
 
   function activarVistaFieldBook(vista) {
+    // Any transient Field Map gesture UI belongs only to the layout page.
+    // Close it as soon as the user navigates to another book page.
+    if (vista !== "layout") {
+      document.getElementById("fieldBookShiftGestureBar")?.remove();
+      document.getElementById("fieldBookShiftGestureConfirm")?.remove();
+      document.querySelectorAll(".field-book-real-plot.fb-shift-selected,.field-book-real-plot.fb-shift-preview,.field-book-real-plot.fb-shift-overlap").forEach(el => el.classList.remove("fb-shift-selected","fb-shift-preview","fb-shift-overlap"));
+    }
     const views = { overview:"fieldBookOverviewView", layout:"fieldBookLayoutView", checklist:"fieldBookChecklistView", issues:"fieldBookIssuesView" };
     const tabs = { overview:"fieldBookTabOverview", layout:"fieldBookTabLayout", checklist:"fieldBookTabChecklist", issues:"fieldBookTabIssues" };
     Object.entries(views).forEach(([name,id]) => {
@@ -1762,6 +1769,10 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
             if(msg){msg.textContent=pending?`⚠ ${label} guardados · ${pending} pending sync`:`✓ ${label} sincronizados`;msg.style.color=pending?"#995c00":"#0b6b3a";msg.style.fontWeight="800";}
             saveBtn.disabled=false;saveBtn.textContent=original;
             if(targets.length===1)btn.click();
+            else {
+              document.getElementById("fieldBookShiftGestureBar")?.remove();
+              document.querySelectorAll(".field-book-real-plot.fb-shift-selected,.field-book-real-plot.fb-shift-preview,.field-book-real-plot.fb-shift-overlap").forEach(el => el.classList.remove("fb-shift-selected","fb-shift-preview","fb-shift-overlap"));
+            }
           });
 
           actionsPanel.querySelector("#fieldBookRestoreNormal")?.addEventListener("click", async() => {
