@@ -1145,7 +1145,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     const issues = metricasIssues(aoiId);
     const status = visit.status || "Not started";
     const statusColor = status === "Completed" ? "#0b6b3a" : status === "In progress" ? "#995c00" : "#6c7a72";
-    const fila = (label,value) => `<div style="display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #edf2ef"><span style="color:#6c7a72;font-size:10px">${label}</span><strong style="color:#34473c;font-size:10px;text-align:right">${value ?? "-"}</strong></div>`;
+    const fila = (label,value) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:42px;padding:5px 0;border-bottom:1px solid #e5ede8"><span style="color:#596c61;font-size:15px;line-height:1.25">${label}</span><strong style="color:#173f2b;font-size:19px;font-weight:800;line-height:1.2;text-align:right">${value ?? "-"}</strong></div>`;
     return `
       <section>
         <div style="padding:16px;border:1px solid #d9e3dd;border-radius:11px;background:#f8fbf9">
@@ -1162,8 +1162,8 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px">
-          <section style="padding:15px;border:1px solid #d9e3dd;border-radius:11px;background:#fff"><span class="section-label">PLANTING SETUP</span><h3 style="margin:5px 0 10px">${loc.Config || "-"}</h3>${fila("Seeds / row",exp.SeedsPerRow)}${fila("Target density",exp.TargetDensity)}${fila("Trip horn",exp.TripHorn)}${fila("Splitter",exp.Splitter)}${fila("Machine config",exp.MachineConfig)}${fila("Extra seeds",exp.ExtraSeeds)}${fila("Seed min clams",exp.SeedMinClams)}${fila("Recommendation",exp.Recommendation)}</section>
-          <section style="padding:15px;border:1px solid #d9e3dd;border-radius:11px;background:#fff"><span class="section-label">LOCATION SETUP</span><h3 style="margin:5px 0 10px">${loc.Location || "-"}</h3>${fila("Area",loc.AreaHa==null?"-":`${loc.AreaHa} ha`)}${fila("Urea",loc.UreaKgHa==null?"-":`${loc.UreaKgHa} kg/ha`)}${fila("Microstar",loc.MicrostarKgHa==null?"-":`${loc.MicrostarKgHa} kg/ha`)}${fila("Microstar bags",loc.MicrostarBags)}</section>
+          <section style="padding:20px 22px;border:1px solid #d9e3dd;border-radius:11px;background:#fff"><span class="section-label" style="font-size:16px;letter-spacing:.08em">PLANTING SETUP</span><h3 style="margin:7px 0 13px;font-size:23px;line-height:1.15;color:#173f2b">${loc["Ref. Siembra"] || loc.Ref_Siembra || loc.RefSiembra || "-"}</h3>${fila("Seeds / row",exp.SeedsPerRow)}${fila("Target density",exp.TargetDensity)}${fila("Trip horn",exp.TripHorn)}${fila("Splitter",exp.Splitter)}${fila("Machine config",exp.MachineConfig)}${fila("Extra seeds",exp.ExtraSeeds)}${fila("Seed min clams",exp.SeedMinClams)}${fila("Recommendation",exp.Recommendation)}</section>
+          <section style="padding:20px 22px;border:1px solid #d9e3dd;border-radius:11px;background:#fff"><span class="section-label" style="font-size:16px;letter-spacing:.08em">LOCATION SETUP</span><h3 style="margin:7px 0 13px;font-size:23px;line-height:1.15;color:#173f2b">${loc.Location || "-"}</h3>${fila("Area",loc.AreaHa==null?"-":`${loc.AreaHa} ha`)}${fila("Urea",loc.UreaKgHa==null?"-":`${loc.UreaKgHa} kg/ha`)}${fila("Microstar",loc.MicrostarKgHa==null?"-":`${loc.MicrostarKgHa} kg/ha`)}${fila("Microstar bags",loc.MicrostarBags)}</section>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           ${status === "Not started" ? `<button id="fieldBookStartVisit" type="button" style="padding:9px 13px;border:0;border-radius:8px;background:#6d4aff;color:#fff;font-size:10px;font-weight:900;cursor:pointer">START FIELD BOOK</button>` : ""}
