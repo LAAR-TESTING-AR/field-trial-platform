@@ -194,9 +194,9 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
   const OFFLINE_DB="FieldBookOfflineDB",OFFLINE_STORE="fieldBooks";
   function openOfflineDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(OFFLINE_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(OFFLINE_STORE))r.result.createObjectStore(OFFLINE_STORE,{keyPath:"aoiId"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
   async function getOfflineBooks(){const db=await openOfflineDB();const rows=await new Promise((resolve,reject)=>{const r=db.transaction(OFFLINE_STORE).objectStore(OFFLINE_STORE).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});db.close();return rows;}
-  async function saveOfflineBook(aoiId){const db=await openOfflineDB();await new Promise((resolve,reject)=>{const tx=db.transaction(OFFLINE_STORE,"readwrite");tx.objectStore(OFFLINE_STORE).put({aoiId,downloadedAt:new Date().toISOString(),data:layoutsEmbebidos[aoiId]});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}
+  async function saveOfflineBook(aoiId){const db=await openOfflineDB();const setup=setupPorAoi.get(normalizar(aoiId)) || obtenerLocationSetting(aoiId) || null;await new Promise((resolve,reject)=>{const tx=db.transaction(OFFLINE_STORE,"readwrite");tx.objectStore(OFFLINE_STORE).put({aoiId,downloadedAt:new Date().toISOString(),data:layoutsEmbebidos[aoiId],setup});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}
   async function removeOfflineBook(aoiId){const db=await openOfflineDB();await new Promise((resolve,reject)=>{const tx=db.transaction(OFFLINE_STORE,"readwrite");tx.objectStore(OFFLINE_STORE).delete(aoiId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}
-  async function loadOfflineBooks(){const rows=await getOfflineBooks();rows.forEach(x=>{if(x?.data)layoutsEmbebidos[x.aoiId]=x.data;});return rows;}
+  async function loadOfflineBooks(){const rows=await getOfflineBooks();const setupRows=[];rows.forEach(x=>{if(x?.data)layoutsEmbebidos[x.aoiId]=x.data;if(x?.setup)setupRows.push(x.setup);});if(setupRows.length)aplicarSetupRows(setupRows);return rows;}
 
   function endpointDatosConfigurado() {
     return Boolean(
@@ -293,21 +293,28 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     });
 
     const text = await response.text();
-    let rows;
-    try { rows = text ? JSON.parse(text) : []; }
+    let payload;
+    try { payload = text ? JSON.parse(text) : []; }
     catch (_) { throw new Error("Field Book Data DEV no devolvió JSON válido"); }
-
     if (!response.ok) {
       throw new Error(`Field Book Data DEV respondió HTTP ${response.status}`);
     }
-    if (!Array.isArray(rows)) {
-      throw new Error("Field Book Data DEV no devolvió una matriz");
-    }
-
+    // V21: acepta respuesta histórica (array) y nueva { layout, setup }.
+    const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.layout) ? payload.layout : []);
+    const setupRows = Array.isArray(payload?.setup) ? payload.setup : [];
     convertirFilasEnLayouts(rows);
-    return rows;
+    aplicarSetupRows(setupRows);
+    return { layout: rows, setup: setupRows };
   }
   const settingsEmbebidos = window.FIELD_BOOK_SETTINGS || { experimentSettings: [], locationSettings: [] };
+  const setupPorAoi = new Map();
+  function normalizarSetupRows(rows){setupPorAoi.clear();(Array.isArray(rows)?rows:[]).forEach(row=>{const aoiId=String(row?.AOI_ID||row?.aoiId||"").trim();if(aoiId)setupPorAoi.set(normalizar(aoiId),row);});}
+  function aplicarSetupRows(rows){
+    const safeRows=Array.isArray(rows)?rows:[];
+    normalizarSetupRows(safeRows);
+    settingsEmbebidos.locationSettings=safeRows.map(row=>({...row,Season:row.Estacion??row["Estación"]??row.Season??row.PlantingSeason??"",Crop:row.Cultivo??row.Crop??"",Location:row.Localidad??row.Location??"",Config:row.PlanterPlan_ID??row.Config??"",TargetDensity:row.TargetDensityHa??row.TargetDensity??""}));
+    settingsEmbebidos.experimentSettings=settingsEmbebidos.locationSettings.map(row=>({...row,SeedsPerRow:row.SeedsPerRow,TargetDensity:row.TargetDensityHa??row.TargetDensity,TripHorn:row.TripHorn,Splitter:row.Splitter,MachineConfig:row.MachineConfig,ExtraSeeds:row.ExtraSeeds,SeedMinClams:row.SeedMinClams,Recommendation:row.Recommendation}));
+  }
 
   function normalizar(valor) { return String(valor ?? "").trim().toLowerCase(); }
 
