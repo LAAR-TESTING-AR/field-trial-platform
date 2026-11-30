@@ -1159,7 +1159,10 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     const planning = obtenerPlanningAoi(aoiId);
     const plannedPlanter = planning?.Planter ?? planning?.planter ?? "Not assigned";
     const planningWeek = planning?.Week ?? planning?.week ?? "-";
-    const planningStatus = planning?.PlantingStatus ?? planning?.PlanningStatus ?? planning?.Status ?? "Not planned";
+    const rawPlanningStatus = planning?.PlantingStatus ?? planning?.PlanningStatus ?? planning?.Status ?? "Not planned";
+    const planningStatus = (rawPlanningStatus && typeof rawPlanningStatus === "object")
+      ? (rawPlanningStatus.Value ?? rawPlanningStatus.value ?? rawPlanningStatus.Label ?? rawPlanningStatus.label ?? rawPlanningStatus.Title ?? rawPlanningStatus.title ?? "Not planned")
+      : rawPlanningStatus;
     const status = visit.status || "Not started";
     const statusColor = status === "Completed" ? "#0b6b3a" : status === "In progress" ? "#995c00" : "#6c7a72";
     const fila = (label,value) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:0;padding:7px 0;border-bottom:1px solid #e5ede8"><span class="fb-overview-row-label" style="color:#596c61;font-size:15px;line-height:1.25">${label}</span><strong class="fb-overview-row-value" style="color:#173f2b;font-size:19px;font-weight:800;line-height:1.2;text-align:right">${value ?? "-"}</strong></div>`;
