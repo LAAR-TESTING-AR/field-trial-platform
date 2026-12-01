@@ -1090,6 +1090,10 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
   function guardarVisit(aoiId, visit) {
     localStorage.setItem(claveVisitStorage(aoiId), JSON.stringify(visit));
   }
+  function resetFieldBookDev(aoiId) {
+    [claveVisitStorage(aoiId), claveStorage(aoiId), claveShiftStorage(aoiId), claveChecklistStorage(aoiId), `fieldBookChecklistCoordinates:${aoiId}`].forEach(key=>localStorage.removeItem(key));
+    for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.includes(aoiId)&&(key.toLowerCase().includes("coord")||key.toLowerCase().includes("observation")))localStorage.removeItem(key);}
+  }
 
   async function guardarVisitRemota(aoiId,visitStatus){const loc=obtenerLocationSetting(aoiId)||{};const local=leerVisit(aoiId);const visitId=local.visitId||crearVisitId(aoiId);const startedAt=local.startedAt||new Date().toISOString();const completedAt=visitStatus==="Completed"?new Date().toISOString():null;const payload={type:"visit",visitId,season:loc.Season||"",aoiId,location:loc.Location||"",config:loc.Config||"",visitStatus,comment:"",startedAt,completedAt};let syncPending=false;try{await guardarConCola(payload);}catch(error){syncPending=true;console.warn("Visita guardada localmente; sincronizacion pendiente",error);}return{...local,visitId,status:visitStatus,startedAt,completedAt,syncPending};}
 
@@ -1189,6 +1193,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           ${status === "Not started" ? `<button id="fieldBookStartVisit" type="button" style="padding:9px 13px;border:0;border-radius:8px;background:#6d4aff;color:#fff;font-size:10px;font-weight:900;cursor:pointer">START FIELD BOOK</button>` : ""}
           ${status === "Not started" ? "" : `<button id="fieldBookCompleteVisit" type="button" ${status === "Completed" ? "disabled" : ""} style="padding:9px 13px;border:1px solid #6d4aff;border-radius:8px;background:${status === "Completed" ? "#eef6f1" : "#fff"};color:${status === "Completed" ? "#0b6b3a" : "#5a3cc6"};font-size:10px;font-weight:900;cursor:${status === "Completed" ? "default" : "pointer"};opacity:1">${status === "Completed" ? "FIELD BOOK COMPLETED" : "COMPLETE FIELD BOOK"}</button>`}
+          <button id="fieldBookResetDev" type="button" style="margin-left:auto;padding:9px 13px;border:1px solid #d56b6b;border-radius:8px;background:#fff7f7;color:#a52d2d;font-size:10px;font-weight:900;cursor:pointer">RESET TEST DATA</button>
         </div>
       </section>`;
   }
@@ -1652,6 +1657,11 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       conectarIssuesMap(aoiId, layoutReal);
       document.getElementById("fieldBookPreviewReport")?.addEventListener("click", () => abrirFieldBookReportPreview(aoiId));
       crearHomeModularFieldBook(aoiId, layout, procesoIniciado);
+      document.getElementById("fieldBookResetDev")?.addEventListener("click",()=>{if(!confirm(`RESET TEST DATA
+
+¿Borrar los datos locales de prueba de ${aoiId} y volver a NOT STARTED?
+
+Se conservan Layout, Setup, Planning y la descarga offline.`))return;resetFieldBookDev(aoiId);renderizarAoi(aoiId);});
       document.getElementById("fieldBookStartVisit")?.addEventListener("click",async(event)=>{const btn=event.currentTarget,original=btn.textContent;const context=await mostrarInicioFieldBook(aoiId);if(!context)return;btn.disabled=true;btn.textContent="STARTING...";try{guardarVisit(aoiId,{...leerVisit(aoiId),...context});const remote=await guardarVisitRemota(aoiId,"In progress");const v={...remote,...context};guardarVisit(aoiId,v);renderizarAoi(aoiId);requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent("fieldbook:go-to-page",{detail:{page:"layout"}})));}catch(error){console.error(error);alert(`No se pudo iniciar Field Book: ${error.message}`);btn.disabled=false;btn.textContent=original;}});
       document.getElementById("fieldBookCompleteVisit")?.addEventListener("click",async(event)=>{const m=metricasChecklist(aoiId);if(m.pending){const accepted=window.confirm(`Hay ${m.pending} ítems del Checklist pendientes.
 
