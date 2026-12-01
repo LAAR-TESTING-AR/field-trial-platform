@@ -2092,6 +2092,17 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
 
     try {
       await cargarLayoutsDesdeSharePoint();
+      try {
+        const analytics = await cargarFieldBookAnalytics("ALL");
+        console.info("=== FIELD BOOK ANALYTICS DIAGNOSTIC ===");
+        console.info("Visits:", analytics.visits.length);
+        console.info("PlotEvents:", analytics.plotEvents.length);
+        console.info("BlockShifts:", analytics.blockShifts.length);
+        console.info("Checklist:", analytics.checklist.length);
+        console.info("=======================================");
+      } catch (analyticsError) {
+        console.error("=== FIELD BOOK ANALYTICS ERROR ===", analyticsError);
+      }
       completarSelectorAoi();
       selectorAoi.disabled = false;
 
