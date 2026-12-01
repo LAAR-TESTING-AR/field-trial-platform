@@ -281,6 +281,24 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     return layoutsEmbebidos;
   }
 
+  const FIELD_BOOK_ANALYTICS_URL = 'https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/26/workflows/7b02f052d6044da3bf1d2ee6c2b38469/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=okIPiB8iuyWFFqkUNWsLnjZosqx99bQKYCWf-BDhK8w';
+  let fieldBookAnalyticsData = { visits: [], plotEvents: [], blockShifts: [], checklist: [] };
+  async function cargarFieldBookAnalytics(campaign="ALL") {
+    const response = await fetch(FIELD_BOOK_ANALYTICS_URL, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({campaign}) });
+    const text = await response.text();
+    if(!response.ok) throw new Error(`Field Book Analytics respondió HTTP ${response.status}`);
+    let payload;
+    try{payload=text?JSON.parse(text):{};}catch(_){throw new Error("Field Book Analytics no devolvió JSON válido");}
+    fieldBookAnalyticsData={
+      visits:Array.isArray(payload?.visits)?payload.visits:[],
+      plotEvents:Array.isArray(payload?.plotEvents)?payload.plotEvents:[],
+      blockShifts:Array.isArray(payload?.blockShifts)?payload.blockShifts:[],
+      checklist:Array.isArray(payload?.checklist)?payload.checklist:[]
+    };
+    console.info("Field Book Analytics loaded", {visits:fieldBookAnalyticsData.visits.length,plotEvents:fieldBookAnalyticsData.plotEvents.length,blockShifts:fieldBookAnalyticsData.blockShifts.length,checklist:fieldBookAnalyticsData.checklist.length});
+    return fieldBookAnalyticsData;
+  }
+
   async function cargarLayoutsDesdeSharePoint() {
     if (!endpointDatosConfigurado()) {
       throw new Error("Falta configurar FIELD_BOOK_DATA_URL");
