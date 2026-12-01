@@ -2121,6 +2121,39 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
   );
 
 
-  iniciarFieldBookData();
+  let fieldBookLibraryLoaded = false;
+  function mostrarFieldBookHome(){
+    selectorAoi.disabled = true;
+    selectorAoi.style.display = "none";
+    contenido.innerHTML = `
+      <div id="fieldBookHome" style="min-height:calc(100vh - 130px);display:flex;align-items:center;justify-content:center;padding:32px 18px;box-sizing:border-box;background:radial-gradient(circle at 50% 38%,#ffffff 0,#f2f7f4 48%,#eaf1ed 100%)">
+        <section style="width:min(760px,94vw);border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#07512f 0%,#0b6b3a 48%,#0a5d34 100%);box-shadow:0 24px 60px rgba(18,51,34,.22);color:#fff;position:relative">
+          <div style="position:absolute;right:0;top:0;width:78px;height:78px;background:#f5f1e6;clip-path:polygon(0 0,100% 0,100% 100%);"></div>
+          <div style="padding:58px 9% 52px;text-align:center">
+            <div style="font-size:12px;font-weight:950;letter-spacing:.22em;color:#dceee4">FIELD TRIAL PLATFORM</div>
+            <h1 style="margin:10px 0 4px;font-size:clamp(42px,6vw,64px);line-height:1;font-weight:900">Field Book</h1>
+            <div style="font-size:17px;color:#e2f0e8">Planting execution & trial layout</div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:42px">
+              <button id="fieldBookOpenLibrary" type="button" style="min-height:112px;padding:18px;border:1px solid rgba(255,255,255,.38);border-radius:14px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)"><span style="display:block;font-size:28px">▤</span><strong style="display:block;margin-top:8px;font-size:17px">OPEN FIELD BOOKS</strong><small style="display:block;margin-top:4px;color:#dceee4;font-size:11px">Browse · Download · Offline</small></button>
+              <button id="fieldBookAnalyticsHome" type="button" style="min-height:112px;padding:18px;border:1px solid rgba(255,255,255,.24);border-radius:14px;background:rgba(255,255,255,.07);color:#fff;cursor:pointer;text-align:left"><span style="display:block;font-size:28px">▥</span><strong style="display:block;margin-top:8px;font-size:17px">ANALYTICS</strong><small style="display:block;margin-top:4px;color:#dceee4;font-size:11px">KPIs · Issues · Reports · Coming next</small></button>
+            </div>
+            <div style="margin-top:24px;font-size:10px;font-weight:850;letter-spacing:.08em;color:#cfe4d8">${navigator.onLine ? "● ONLINE" : "● OFFLINE"} · ${pendientesSyncCount() ? `${pendientesSyncCount()} PENDING SYNC` : "ALL SYNCED"}</div>
+          </div>
+        </section>
+      </div>`;
+    document.getElementById("fieldBookOpenLibrary")?.addEventListener("click",async()=>{
+      selectorAoi.style.display = "";
+      contenido.innerHTML = `<div class="empty-state"><strong>Preparando Field Book Library</strong><span>Cargando campañas, cultivos y localidades...</span></div>`;
+      if(!fieldBookLibraryLoaded){await iniciarFieldBookData();fieldBookLibraryLoaded=true;}else{completarSelectorAoi();selectorAoi.disabled=false;}
+      selectorAoi.dispatchEvent(new Event("change"));
+    });
+    document.getElementById("fieldBookAnalyticsHome")?.addEventListener("click",()=>alert("Field Book Analytics V1 es el próximo módulo. La portada ya deja preparado su acceso."));
+  }
+  function montarHomeButton(){
+    const header=document.querySelector(".lab-header");if(!header||document.getElementById("fieldBookHomeButton"))return;
+    const b=document.createElement("button");b.id="fieldBookHomeButton";b.type="button";b.textContent="⌂ HOME";b.style.cssText="margin-left:auto;padding:8px 11px;border:1px solid rgba(255,255,255,.45);border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font-size:10px;font-weight:900;cursor:pointer";b.onclick=mostrarFieldBookHome;header.insertBefore(b,header.querySelector('.field-book-sync-controls'));
+  }
+  montarHomeButton();
+  mostrarFieldBookHome();
 
 })();
