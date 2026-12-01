@@ -1585,7 +1585,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     const runs=new Set();
     if(cropType==="corn"){const boundaries=new Set();segments.forEach(x=>boundaries.add(x.start));segments.forEach(x=>{if(x.endReason==="buffer"||x.endReason==="edge")boundaries.add(x.end);});const real=[...boundaries].sort((a,b)=>a-b);real.forEach(c=>runs.add(c));for(let i=0;i<real.length-1;i+=1){const from=real[i],to=real[i+1];if(to-from<=20)continue;let candidate=from+20;while(candidate<to){if(to-candidate<=10)break;runs.add(candidate);candidate+=20;}}}
     else{segments.forEach(x=>{runs.add(x.start);let cursor=x.start;while(x.end-cursor>10){const remaining=x.end-cursor;if(remaining<=15){runs.add(Math.round((cursor+x.end)/2));break;}const candidate=cursor+10;const tail=x.end-candidate;if(tail>0&&tail<=5){runs.add(Math.round((cursor+x.end)/2));break;}runs.add(candidate);cursor=candidate;}if((x.endReason==="buffer"||x.endReason==="edge")&&x.end!==x.start)runs.add(x.end);});}
-    const byCol=new Map();layoutReal.plots.forEach(p=>{const c=Number(p.column);if(!byCol.has(c))byCol.set(c,[]);byCol.get(c).push(p);});const stakes=new Set();[...runs].forEach(c=>(byCol.get(c)||[]).forEach(p=>{if(!esPlotBufferStake(p)&&(cropType==="corn"||Number(p.range)%2===0))stakes.add(`${p.range}|${p.column}`);}));
+    const byCol=new Map();layoutReal.plots.forEach(p=>{const c=Number(p.column);if(!byCol.has(c))byCol.set(c,[]);byCol.get(c).push(p);});const stakes=new Set();[...runs].forEach(c=>(byCol.get(c)||[]).forEach(p=>{if(cropType==="corn"||Number(p.range)%2===0)stakes.add(`${p.range}|${p.column}`);}));
     return{cropType,referenceRange:2,runs:[...runs].sort((a,b)=>a-b),stakes};
   }
 
@@ -1599,9 +1599,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       // CORN: every visible plot cell crossed by the marked run gets a dot.
       // This is based on the rendered plot buttons themselves, so first/last Range
       // and any plot omitted from the normalized planning array are still marked.
-      const needsDot = plan.cropType === "corn"
-        ? isRun
-        : (plan.cropType === "soybean" ? (isRun && range % 2 === 0) : plan.stakes.has(`${range}|${column}`));
+      const needsDot = plan.stakes.has(`${range}|${column}`);
       if (needsDot) {
         btn.classList.add("field-book-stake-point");
         if (!btn.querySelector(".field-book-stake-dot")) {
