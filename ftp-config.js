@@ -16,7 +16,8 @@
     fieldPhotoSync: "https://d59e7251f125ea8db6dba166e9e0fe.e2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/03/workflows/4dce494347f74b7d90893f0888e48d54/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=llvxFD-Tt4ZYIuDDanapWR3l8plxbpBXIrjMCkYVYFA",
     externalRequestCode: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/31/workflows/9229816d79df4cc9954932321564c674/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=EoErvbF46Fj6P3ccRNzAlgswtVLJhWHzBfNDuNvFl8I",
     externalVerifyCode: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/00/workflows/47581e23f6da4304ab0c5fb3bfd9c804/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=C7MaVCefTayH098wTWP-7fKi-uiuu8vCDuKSeUp8ZOk",
-    externalLocatorData: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/05/workflows/dd75d9edaee2460abda1e21bb77e2f17/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MRDNQDmeWjL9ykEo_7bPezBZ8BmFwH_tzkVW38y-gFs"
+    externalLocatorData: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/05/workflows/dd75d9edaee2460abda1e21bb77e2f17/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MRDNQDmeWjL9ykEo_7bPezBZ8BmFwH_tzkVW38y-gFs",
+    applicationAreaUpload: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/00/workflows/781803eb62084b699ef5fc311d13d758/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=57ueSIGZTS7kt7CAW174K3yyl_YLoJSIyQcsBqil15I"
   });
 
   function getFlowUrl(name) {
