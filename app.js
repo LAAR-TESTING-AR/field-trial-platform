@@ -597,11 +597,12 @@ function crearPopupTrial(sitio) {
       ${linea("Latitud", lat)}
       ${linea("Longitud", lon)}
     </div>
-          ${String(localStorage.getItem("userRole") || "").trim().toLowerCase() === "editor" && new URLSearchParams(location.search).get("mode") !== "viewer" ? `<div class="botones-navegacion"><button type="button" class="kmz-popup-upload" data-aoi-id="${escaparHTML(sitio.aoiId)}" style="border:0;background:#16754b;color:#fff;border-radius:8px;padding:10px 13px;cursor:pointer;font-weight:700">📂 Cargar perímetro KMZ</button></div>` : ""}
+
 <div class="botones-navegacion">
       <a class="boton-mapa" href="${googleMaps}" target="_blank" rel="noopener noreferrer">Google Maps</a>
       <a class="boton-waze" href="${waze}" target="_blank" rel="noopener noreferrer">Waze</a>
     </div>
+          ${String(localStorage.getItem("userRole") || "").trim().toLowerCase() === "editor" && new URLSearchParams(location.search).get("mode") !== "viewer" ? `<div style="width:100%;margin-top:12px"><button type="button" class="kmz-popup-upload" data-aoi-id="${escaparHTML(sitio.aoiId)}" style="display:block;width:100%;white-space:nowrap;border:0;background:#16754b;color:#fff;border-radius:8px;padding:10px 13px;cursor:pointer;font-weight:700">📂 Cargar perímetro KMZ</button></div>` : ""}
   </div>`;
 }
 
