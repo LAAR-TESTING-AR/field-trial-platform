@@ -17,3 +17,7 @@
 .ftp-med-nearby:hover,.ftp-med-popup-button:hover{background:#99121f!important}
 .ftp-med-nearby:disabled{opacity:.65;cursor:wait}
 @media(max-width:600px){.ftp-med-nearby{right:12px;bottom:16px;min-height:58px;font-size:15px!important;padding:10px 15px!important}}
+
+/* V4: boton general a la izquierda del mapa, libre de atribuciones Leaflet */
+@media(min-width:701px){.ftp-med-nearby{left:clamp(300px,20vw,380px)!important;right:auto!important;bottom:24px!important}}
+@media(max-width:700px){.ftp-med-nearby{left:12px!important;right:auto!important;bottom:42px!important}}
