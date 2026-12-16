@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="pwa-ui.css?v=2">
   <link rel="stylesheet" href="header-app.css?v=2">
 <style id="kmz-upload-styles">#kmzUploadBtn{margin:6px 0;padding:10px 14px;background:#16754b;color:white;border:0;border-radius:9px;font-weight:700;cursor:pointer}#kmzUploadDialog{border:0;border-radius:18px;max-width:min(560px,95vw);width:100%;box-shadow:0 20px 60px #0005;padding:22px;color:#183a2c;font-family:system-ui,Arial}#kmzUploadDialog::backdrop{background:#0009}#kmzUploadDialog label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}#kmzUploadDialog input,#kmzUploadDialog select{width:100%;padding:10px;border:1px solid #cbd9cf;border-radius:9px}#kmzUploadDialog button{padding:10px 14px;border:0;border-radius:9px;background:#176e49;color:white;cursor:pointer;margin:10px 7px 0 0}#kmzUploadDialog button:disabled{opacity:.5}#kmzUploadStatus{font-size:13px;min-height:22px;white-space:pre-wrap}</style>
+  <link rel="stylesheet" href="medical-centers.css?v=2">
 </head>
 
 <body>
@@ -401,5 +402,6 @@ if (submodulo) {
 $('kmzUploadCancel').addEventListener('click',()=>dialog.close());function toBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(Error('No se pudo leer el archivo'));reader.readAsDataURL(file)})}
 $('kmzUploadSubmit').addEventListener('click',async()=>{if(!selected||!selected.location)return status('No hay un AOI válido seleccionado.');const file=$('kmzFile').files?.[0];if(!file||!/\.(?:kml|kmz)$/i.test(file.name)||file.size===0||file.size>5*1024*1024)return status('Elegí un archivo KML o KMZ de hasta 5 MB.');let url='';try{url=window.FTP_CONFIG?.getFlowUrl('applicationAreaUpload')||''}catch{}if(!/^https:\/\//i.test(url))return status('Falta configurar applicationAreaUpload en ftp-config.js.');$('kmzUploadSubmit').disabled=true;status('Enviando KMZ a SharePoint…');try{const base64=await toBase64(file);const extension=file.name.toLowerCase().endsWith('.kml')?'kml':'kmz';const fileName=`${selected.id.replace(/[^A-Za-z0-9_-]/g,'_')}_${Date.now()}.${extension}`;const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aoiId:selected.id,location:selected.location,season:selected.season,fts:selected.fts,fileName,fileContentBase64:base64})});if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();if(result.success!==true)throw Error(result.message||'El flujo no confirmó la carga');status('KMZ cargado correctamente: '+fileName);$('kmzFile').value='';setTimeout(()=>{if(dialog.open)dialog.close()},1100)}catch(err){status('No se completó la carga: '+err.message)}finally{$('kmzUploadSubmit').disabled=false}})})();
 </script>
+  <script src="medical-centers.js?v=2"></script>
 </body>
 </html>
