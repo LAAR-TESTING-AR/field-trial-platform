@@ -818,8 +818,15 @@ main{
   }
 }
 
+
+/* Acceso medico en Dashboard: reutiliza la interfaz del Locator */
+.ftp-dashboard-medical{margin:0 auto 28px;max-width:870px;padding:18px 20px;border:1px solid #e9b6b9;border-left:6px solid #bd1826;border-radius:17px;background:#fffafa;box-shadow:0 8px 22px #6b162012;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.ftp-dashboard-medical h2{margin:0 0 5px;color:#8e1320;font-size:19px}.ftp-dashboard-medical p{margin:0;color:#5e5960;font-size:13px;line-height:1.4}
+.ftp-dashboard-medical .ftp-med-nearby{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;transform:none!important;flex-shrink:0;min-height:54px!important;font-size:15px!important;box-shadow:0 4px 12px #0002!important}
+@media(max-width:700px){.ftp-dashboard-medical{flex-direction:column;align-items:stretch;padding:16px;gap:12px}.ftp-dashboard-medical .ftp-med-nearby{width:100%;min-height:56px!important}}
 </style>
 
+<link rel="stylesheet" href="medical-centers.css?v=4">
 </head>
 
 <body>
@@ -900,6 +907,10 @@ class="logo">
 
 </div>
 
+<section class="ftp-dashboard-medical" aria-label="Asistencia médica">
+  <div><h2>Asistencia médica</h2><p>Consultá centros médicos registrados cerca de tu ubicación, hasta 200 km.</p></div>
+  <div id="ftp-dashboard-medical-action"></div>
+</section>
 <div class="dashboard-title">
 
   <span class="dashboard-title-line"></span>
@@ -1187,6 +1198,15 @@ if (logoutBtn) {
   );
 
 }
+</script>
+<script src="ftp-config.js"></script>
+<script src="medical-centers.js?v=4"></script>
+<script>
+(function(){
+  const target=document.getElementById('ftp-dashboard-medical-action');
+  const button=document.querySelector('body > .ftp-med-nearby');
+  if(target && button){target.appendChild(button);button.setAttribute('aria-label','Centros médicos cerca de mí');}
+})();
 </script>
 </body>
 </html>
