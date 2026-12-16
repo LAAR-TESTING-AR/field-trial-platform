@@ -19,6 +19,7 @@
     externalLocatorData: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/05/workflows/dd75d9edaee2460abda1e21bb77e2f17/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MRDNQDmeWjL9ykEo_7bPezBZ8BmFwH_tzkVW38y-gFs",
     applicationAreaUpload: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/00/workflows/781803eb62084b699ef5fc311d13d758/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=57ueSIGZTS7kt7CAW174K3yyl_YLoJSIyQcsBqil15I",
     applicationAreaGet: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/26/workflows/fcb769cac0f64aab9cb7b8bee7d21982/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=6qdMUGASZzBWG4Qf8MOJ2SqO-QkQE3HOzsMUSr86HmE"
+    ,medicalCentersGet: "https://614eb69dae3de7e79ee743c51a72c5.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/12/workflows/be9e1134cf3f4abda411905b02f23a5a/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=sZuOAzhulSlMfWzN4zPxfSdH5ulEnzgi_Uuvz-yt41s"
   });
 
   function getFlowUrl(name) {
