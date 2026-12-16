@@ -7,3 +7,13 @@
 .ftp-med-origin,.ftp-med-status{margin:8px 16px;font-size:13px}.ftp-med-origin{font-weight:700;color:#176b48}.ftp-med-list{overflow-y:auto;padding:0 14px 12px;min-height:0}.ftp-med-card{border:1px solid #d7e5dd;border-radius:11px;padding:12px;margin:10px 0;background:#fbfdfb}.ftp-med-card h3{margin:0 0 6px;font-size:16px}.ftp-med-card p{margin:4px 0;font-size:13px;overflow-wrap:anywhere}.ftp-med-distance{font-weight:700;color:#176b48}.ftp-med-badge{color:#8b3a00;font-weight:700}.ftp-med-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.ftp-med-action{display:inline-block;padding:8px 10px;border:1px solid #bdd6c8;border-radius:8px;text-decoration:none;color:#075c3b;background:#eef8f2;font-weight:700;font-size:12px}.ftp-med-dialog footer{border-top:1px solid #dde7e0;padding:10px 16px;font-size:11px;color:#56645d;background:#f7faf8}
 .ftp-med-dialog button:focus-visible,.ftp-med-dialog a:focus-visible,.ftp-med-nearby:focus-visible,.ftp-med-popup-button:focus-visible{outline:3px solid #e5a500;outline-offset:2px}
 @media(max-width:600px){.ftp-med-overlay{padding:0;align-items:flex-end}.ftp-med-dialog{width:100%;max-height:92dvh;border-radius:16px 16px 0 0}.ftp-med-nearby{right:10px;bottom:12px;font-size:13px}}
+
+/* V3: accesos medicos prioritarios, cruz blanca sobre rojo */
+.ftp-med-nearby,.ftp-med-popup-button{background:#bd1826!important;color:#fff!important;border:2px solid #fff!important;display:inline-flex!important;align-items:center;justify-content:center;gap:10px;font-weight:800!important;letter-spacing:.1px;cursor:pointer;transition:background .15s ease,box-shadow .15s ease}
+.ftp-med-nearby::before,.ftp-med-popup-button::before{content:"+";display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#bd1826;font-family:Arial,sans-serif;font-size:24px;font-weight:900;line-height:1;width:29px;height:29px;border-radius:5px;flex-shrink:0}
+.ftp-med-nearby{bottom:24px;right:20px;min-height:62px;padding:12px 21px!important;border-radius:18px!important;font-size:17px!important;box-shadow:0 5px 0 #81111c,0 10px 25px #0005!important;z-index:2500!important}
+.ftp-med-popup-button{min-height:46px!important;font-size:14px!important;border-radius:9px!important;box-shadow:0 3px 9px #0003}
+.ftp-med-popup-button::before{width:23px;height:23px;font-size:20px}
+.ftp-med-nearby:hover,.ftp-med-popup-button:hover{background:#99121f!important}
+.ftp-med-nearby:disabled{opacity:.65;cursor:wait}
+@media(max-width:600px){.ftp-med-nearby{right:12px;bottom:16px;min-height:58px;font-size:15px!important;padding:10px 15px!important}}
