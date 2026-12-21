@@ -62,14 +62,18 @@
   }
 
   function crearIcono(cultivo, color) {
-    const svg = window.FieldPhotoTimelineIcons?.obtenerIcono
+    let svg = window.FieldPhotoTimelineIcons?.obtenerIcono
       ? window.FieldPhotoTimelineIcons.obtenerIcono(cultivo, {color, titulo:"Ultimo estado del Trial"})
-      : `<span style="color:${color};font-size:26px">&#127807;</span>`;
-    const svgAjustado = svg.replace("<svg", '<svg width="30" height="30"');
+      : `<span style="color:${color};font-size:34px">&#127807;</span>`;
+    // Forzar el color en los trazos SVG, sin alterar luces blancas ni detalles.
+    // El CSS de los marcadores originales no debe oscurecer el nuevo icono.
+    svg = svg.replaceAll('fill="currentColor"', `style="fill:${color} !important"`)
+      .replaceAll('stroke="currentColor"', `style="stroke:${color} !important"`)
+      .replace('<svg', '<svg width="38" height="38"');
     return L.divIcon({
       className: "ftp-monitoring-icon",
-      html: `<span style="display:flex;align-items:center;justify-content:center;width:42px;height:42px;background:white;border:2px solid ${color};border-radius:50%;box-shadow:0 3px 12px #0005;overflow:hidden"><span style="width:30px;height:30px;display:flex;align-items:center;justify-content:center">${svgAjustado}</span></span>`,
-      iconSize:[42,42], iconAnchor:[21,21], popupAnchor:[0,-22]
+      html: `<span style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;color:${color};filter:drop-shadow(0 2px 2px #0007)">${svg}</span>`,
+      iconSize:[44,44], iconAnchor:[22,22], popupAnchor:[0,-24]
     });
   }
 
@@ -143,26 +147,34 @@
     estado.textContent = "";
   }
 
-  const control = L.control({position:"topright"});
-  control.onAdd = function () {
-    const contenedor = L.DomUtil.create("div", "ftp-monitoring-control");
-    contenedor.style.cssText = "display:flex;flex-direction:column;align-items:flex-end;gap:4px";
-    boton = document.createElement("button");
-    boton.type = "button";
-    boton.textContent = "🍃 Field Monitoring";
-    boton.setAttribute("aria-pressed", "false");
-    boton.style.cssText = "background:#0b6b3a;color:white;border:2px solid white;border-radius:12px;padding:11px 14px;box-shadow:0 3px 12px #0004;font-weight:800;cursor:pointer;font-size:13px";
-    estado = document.createElement("span");
-    estado.setAttribute("aria-live", "polite");
-    estado.style.cssText = "background:#fff;color:#234334;border-radius:7px;padding:3px 7px;font-size:11px;max-width:180px;text-align:right";
-    estado.textContent = "";
-    boton.addEventListener("click", () => activo ? desactivar() : activar());
-    contenedor.append(boton, estado);
-    L.DomEvent.disableClickPropagation(contenedor);
-    L.DomEvent.disableScrollPropagation(contenedor);
-    return contenedor;
-  };
-  control.addTo(mapa);
+  // Boton centrado sobre el mapa: no invade los KPI de la derecha.
+  // Al pertenecer al contenedor del mapa se adapta al ancho disponible.
+  const contenedor = document.createElement("div");
+  contenedor.className = "ftp-monitoring-control";
+  contenedor.style.cssText = "position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:850;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:calc(100% - 24px);pointer-events:auto";
+  boton = document.createElement("button");
+  boton.type = "button";
+  boton.textContent = "🍃 Field Monitoring";
+  boton.setAttribute("aria-pressed", "false");
+  boton.style.cssText = "background:#0b6b3a;color:white;border:2px solid white;border-radius:12px;padding:10px 13px;box-shadow:0 3px 12px #0004;font-weight:800;cursor:pointer;font-size:13px;white-space:nowrap;max-width:100%";
+  estado = document.createElement("span");
+  estado.setAttribute("aria-live", "polite");
+  estado.style.cssText = "background:#fff;color:#234334;border-radius:7px;padding:3px 7px;font-size:11px;text-align:center;max-width:190px";
+  estado.textContent = "";
+  boton.addEventListener("click", () => activo ? desactivar() : activar());
+  contenedor.append(boton, estado);
+  L.DomEvent.disableClickPropagation(contenedor);
+  L.DomEvent.disableScrollPropagation(contenedor);
+  mapa.getContainer().appendChild(contenedor);
+  const media = window.matchMedia("(max-width: 700px)");
+  function adaptarBoton() {
+    boton.style.padding = media.matches ? "9px 11px" : "10px 13px";
+    boton.style.fontSize = media.matches ? "12px" : "13px";
+    contenedor.style.top = media.matches ? "8px" : "12px";
+  }
+  adaptarBoton();
+  if (media.addEventListener) media.addEventListener("change", adaptarBoton);
+  else media.addListener(adaptarBoton);
 
   // Los filtros ya disparan el mapa original; actualizar nuestra capa despues.
   for (const id of ["busqueda","filtroCultivo","filtroSeason","filtroOperations",
