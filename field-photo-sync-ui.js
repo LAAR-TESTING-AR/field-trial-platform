@@ -64,6 +64,7 @@
     procesando = true;
     let exitosas = 0;
     let fallidas = 0;
+    const errores = [];
 
     try {
       for (let indice = 0; indice < pendientes.length; indice += 1) {
@@ -81,7 +82,7 @@
         }
 
         try {
-          await window.FieldPhotoSync.sincronizarRegistro(registro.recordId);
+          await window.FieldPhotoSync.sincronizarRegistro(registro.recordId, { omitirRefrescoHistorial: true });
           exitosas += 1;
       } catch (error) {
   fallidas += 1;
@@ -92,15 +93,21 @@
     error
   );
 
-  alert(
-    "ERROR REAL: " +
-    (error?.message || JSON.stringify(error))
-  );
+  errores.push(`${registro.recordId}: ${error?.message || String(error)}`);
 }
       }
     } finally {
       procesando = false;
       window.dispatchEvent(new CustomEvent("fieldphotos:pending-updated"));
+    }
+
+    // Refrescar el CSV una sola vez al finalizar el lote.
+    if (exitosas > 0 && window.FieldPhotoHistory?.cargarHistorial) {
+      try {
+        await window.FieldPhotoHistory.cargarHistorial(true);
+      } catch (error) {
+        console.warn("Fotos enviadas, pero el historial aun no pudo actualizarse:", error);
+      }
     }
 
     document.getElementById("fieldPendingModal")?.remove();
