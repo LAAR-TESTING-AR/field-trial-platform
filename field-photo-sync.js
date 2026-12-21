@@ -355,7 +355,7 @@ mostrarProgreso(
     return respuesta;
   }
 
-  async function sincronizarRegistro(recordId) {
+  async function sincronizarRegistro(recordId, opciones = {}) {
     if (
       !window.FieldPhotoStorage ||
       typeof window.FieldPhotoStorage.obtenerFotoPorId !== "function"
@@ -379,6 +379,7 @@ mostrarProgreso(
         new CustomEvent("fieldphotos:pending-updated")
       );
 
+      if (!opciones.omitirRefrescoHistorial) {
       if (
         window.FieldPhotoHistory &&
         typeof window.FieldPhotoHistory.refrescarHastaEncontrar === "function"
@@ -427,6 +428,8 @@ mostrarProgreso(
             error
           );
         }
+      }
+
       }
 
       console.log("Field Photo sincronizada:", {
