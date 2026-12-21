@@ -147,34 +147,28 @@
     estado.textContent = "";
   }
 
-  // Boton centrado sobre el mapa: no invade los KPI de la derecha.
-  // Al pertenecer al contenedor del mapa se adapta al ancho disponible.
-  const contenedor = document.createElement("div");
-  contenedor.className = "ftp-monitoring-control";
-  contenedor.style.cssText = "position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:850;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:calc(100% - 24px);pointer-events:auto";
-  boton = document.createElement("button");
-  boton.type = "button";
-  boton.textContent = "🍃 Field Monitoring";
-  boton.setAttribute("aria-pressed", "false");
-  boton.style.cssText = "background:#0b6b3a;color:white;border:2px solid white;border-radius:12px;padding:10px 13px;box-shadow:0 3px 12px #0004;font-weight:800;cursor:pointer;font-size:13px;white-space:nowrap;max-width:100%";
-  estado = document.createElement("span");
-  estado.setAttribute("aria-live", "polite");
-  estado.style.cssText = "background:#fff;color:#234334;border-radius:7px;padding:3px 7px;font-size:11px;text-align:center;max-width:190px";
-  estado.textContent = "";
-  boton.addEventListener("click", () => activo ? desactivar() : activar());
-  contenedor.append(boton, estado);
-  L.DomEvent.disableClickPropagation(contenedor);
-  L.DomEvent.disableScrollPropagation(contenedor);
-  mapa.getContainer().appendChild(contenedor);
-  const media = window.matchMedia("(max-width: 700px)");
-  function adaptarBoton() {
-    boton.style.padding = media.matches ? "9px 11px" : "10px 13px";
-    boton.style.fontSize = media.matches ? "12px" : "13px";
-    contenedor.style.top = media.matches ? "8px" : "12px";
-  }
-  adaptarBoton();
-  if (media.addEventListener) media.addEventListener("change", adaptarBoton);
-  else media.addListener(adaptarBoton);
+  // Control Leaflet: se agrega debajo de Zoom y Map/Satellite.
+  // Conserva el orden natural de los controles en PC y en celular.
+  const control = L.control({ position: "topleft" });
+  control.onAdd = function () {
+    const contenedor = L.DomUtil.create("div", "ftp-monitoring-control leaflet-bar");
+    contenedor.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:3px;margin-top:10px;max-width:165px;border:0;background:transparent;box-shadow:none";
+    boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = "🍃 Field Monitoring";
+    boton.setAttribute("aria-pressed", "false");
+    boton.setAttribute("aria-label", "Alternar Field Monitoring y Locator");
+    boton.style.cssText = "background:#0b6b3a;color:#fff;border:2px solid white;border-radius:11px;padding:9px 11px;box-shadow:0 3px 12px #0004;font-weight:800;cursor:pointer;font-size:12px;line-height:1.25;white-space:normal;text-align:center;min-height:40px";
+    estado = document.createElement("span");
+    estado.setAttribute("aria-live", "polite");
+    estado.style.cssText = "background:#fff;color:#234334;border-radius:7px;padding:3px 6px;font-size:10px;line-height:1.3;text-align:center;max-width:165px";
+    boton.addEventListener("click", () => activo ? desactivar() : activar());
+    contenedor.append(boton, estado);
+    L.DomEvent.disableClickPropagation(contenedor);
+    L.DomEvent.disableScrollPropagation(contenedor);
+    return contenedor;
+  };
+  control.addTo(mapa);
 
   // Los filtros ya disparan el mapa original; actualizar nuestra capa despues.
   for (const id of ["busqueda","filtroCultivo","filtroSeason","filtroOperations",
