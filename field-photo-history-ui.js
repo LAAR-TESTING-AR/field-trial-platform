@@ -180,6 +180,88 @@
     return contenedor;
   }
 
+  // Grafico opcional del score, sin modificar la linea de tiempo existente.
+  function crearGraficoEvolucion(visitas) {
+    const seccion = document.createElement("section");
+    seccion.className = "field-score-evolution";
+    seccion.style.cssText = "margin:12px 0 20px;padding:12px;border:1px solid #d6e4db;border-radius:12px;background:#f8fbf9";
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = "📈 Evolución del score";
+    boton.setAttribute("aria-expanded", "false");
+    boton.style.cssText = "width:100%;padding:11px 13px;background:#0b6b3a;color:white;border:0;border-radius:9px;font-weight:800;cursor:pointer;text-align:left";
+    const panel = document.createElement("div");
+    panel.hidden = true;
+    panel.style.cssText = "padding-top:12px;overflow-x:auto";
+    const puntos = visitas.map((visita, indice) => ({
+      visita, indice, score: Number(visita.visitScore),
+      fecha: new Date(visita.captureDate).getTime()
+    })).filter(p => Number.isInteger(p.score) && p.score >= 1 && p.score <= 9 && Number.isFinite(p.fecha))
+      .sort((a,b) => a.fecha - b.fecha || b.indice - a.indice);
+
+    function destacarVisita(indice) {
+      const tarjeta = document.getElementById(`fieldHistoryVisit-${indice}`);
+      if (!tarjeta) return;
+      document.querySelectorAll(".field-history-visita-destacada").forEach(el =>
+        el.classList.remove("field-history-visita-destacada"));
+      tarjeta.classList.add("field-history-visita-destacada");
+      tarjeta.scrollIntoView({behavior:"smooth", block:"center"});
+      window.setTimeout(() => tarjeta.classList.remove("field-history-visita-destacada"), 2200);
+    }
+
+    if (!puntos.length) {
+      panel.textContent = "Todavía no hay evaluaciones con score para graficar.";
+    } else {
+      const ancho = Math.max(340, puntos.length * 76 + 90);
+      const alto = 260, izq = 43, der = 22, arriba = 20, abajo = 48;
+      const x = i => puntos.length === 1 ? (izq + ancho - der) / 2 :
+        izq + i * (ancho - izq - der) / (puntos.length - 1);
+      const y = valor => arriba + (9 - valor) * (alto - arriba - abajo) / 8;
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", `0 0 ${ancho} ${alto}`);
+      svg.setAttribute("width", String(ancho));
+      svg.setAttribute("height", String(alto));
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Gráfico de evolución del score entre 1 y 9");
+      svg.style.display = "block";
+      function nodo(nombre, atributos, contenido) {
+        const el = document.createElementNS(NS, nombre);
+        Object.entries(atributos).forEach(([k,v]) => el.setAttribute(k, String(v)));
+        if (contenido !== undefined) el.textContent = contenido;
+        svg.appendChild(el);
+        return el;
+      }
+      for (let score = 1; score <= 9; score++) {
+        const yy = y(score);
+        nodo("line", {x1:izq,y1:yy,x2:ancho-der,y2:yy,stroke:"#dce6df","stroke-width":1});
+        nodo("text", {x:izq-13,y:yy+4,"text-anchor":"end",fill:"#506358","font-size":12},score);
+      }
+      const coordenadas = puntos.map((p,i) => `${x(i)},${y(p.score)}`).join(" ");
+      if (puntos.length > 1) nodo("polyline", {points:coordenadas,fill:"none",stroke:"#57786a","stroke-width":2.5,"stroke-linejoin":"round"});
+      puntos.forEach((p,i) => {
+        const color = window.FieldPhotoHistory.colorScore(p.score);
+        const circulo = nodo("circle", {cx:x(i),cy:y(p.score),r:8,fill:color,stroke:"white","stroke-width":2,tabindex:0,role:"button","aria-label":`${formatearFecha(p.visita.captureDate)}, score ${p.score}, ${etiquetaScore(p.score)}. Ir a visita.`,style:"cursor:pointer"});
+        circulo.addEventListener("click", () => destacarVisita(p.indice));
+        circulo.addEventListener("keydown", e => {if(e.key === "Enter" || e.key === " "){e.preventDefault();destacarVisita(p.indice);}});
+        nodo("text", {x:x(i),y:alto-20,"text-anchor":"middle",fill:"#44584d","font-size":11},formatearFechaBreve(p.visita.captureDate));
+      });
+      panel.appendChild(svg);
+      const nota = document.createElement("p");
+      nota.textContent = puntos.length === 1 ? "Una evaluación registrada. Todavía no hay tendencia." :
+        "Cada punto representa una visita, ordenada por fecha. Tocá un punto para consultar sus fotos y comentarios.";
+      nota.style.cssText = "font-size:12px;color:#52665b;margin:7px 0 0";
+      panel.appendChild(nota);
+    }
+    boton.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      boton.setAttribute("aria-expanded", String(!panel.hidden));
+      boton.textContent = panel.hidden ? "📈 Evolución del score" : "📉 Ocultar evolución del score";
+    });
+    seccion.append(boton, panel);
+    return seccion;
+  }
+
   async function renderizarHistorialAbierto() {
     if (!historialAbierto || renderEnCurso) {
       if (renderEnCurso) renderPendiente = true;
@@ -217,6 +299,7 @@
         typeof window.FieldPhotoTimelineIcons.obtenerIcono === "function"
       ) {
         lista.appendChild(crearLineaTiempo(visitas, crop));
+        lista.appendChild(crearGraficoEvolucion(visitas));
       }
 
       visitas.forEach((visita, indice) => {
