@@ -169,6 +169,43 @@
   <script src="field-data-collection.js?v=2"></script>
   <script src="field-data-collection-ux.js?v=2"></script>
   <script src="field-data-collection-selection.js?v=1"></script>
+  <script>
+(function () {
+  "use strict";
+
+  const USUARIO_AUTORIZADO = "sebastian.miranda@vylor.com";
+
+  function configurarVisibilidadDataCollection() {
+    const email = String(
+      localStorage.getItem("userEmail") || ""
+    ).trim().toLowerCase();
+
+    const modoViewer =
+      new URLSearchParams(window.location.search)
+        .get("mode") === "viewer";
+
+    const autorizado =
+      email === USUARIO_AUTORIZADO && !modoViewer;
+
+    const boton = document.getElementById("fdcLaunch");
+
+    if (boton) {
+      boton.style.setProperty(
+        "display",
+        autorizado ? "" : "none",
+        "important"
+      );
+    }
+  }
+
+  configurarVisibilidadDataCollection();
+
+  window.addEventListener(
+    "storage",
+    configurarVisibilidadDataCollection
+  );
+})();
+</script>
 
   <script src="field-coordinate-storage.js?v=1"></script>
   <script src="field-coordinate-capture.js?v=2"></script>
