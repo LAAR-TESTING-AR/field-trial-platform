@@ -161,7 +161,7 @@
     boton.style.cssText = "background:#0b6b3a;color:#fff;border:2px solid white;border-radius:11px;padding:9px 11px;box-shadow:0 3px 12px #0004;font-weight:800;cursor:pointer;font-size:12px;line-height:1.25;white-space:normal;text-align:center;min-height:40px";
     estado = document.createElement("span");
     estado.setAttribute("aria-live", "polite");
-    estado.style.cssText = "background:#fff;color:#234334;border-radius:7px;padding:3px 6px;font-size:10px;line-height:1.3;text-align:center;max-width:165px";
+    estado.style.cssText = "display:none";
     boton.addEventListener("click", () => activo ? desactivar() : activar());
     contenedor.append(boton, estado);
     L.DomEvent.disableClickPropagation(contenedor);
