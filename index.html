@@ -138,6 +138,7 @@
    <div id="contadorSitios">Cargando sitios...</div>
   </div>
 
+  <button id="fdcLaunch" type="button" style="position:fixed;bottom:85px;right:14px;z-index:9000;background:#146b50;color:#fff;border:0;border-radius:12px;padding:12px 15px;font-weight:700;box-shadow:0 3px 14px #0004">🌱 Data Collection</button>
   <main id="mapa"></main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -165,6 +166,7 @@
   <script src="field-photo-history-viewer.js?v=1"></script>
   <script src="field-photo-timeline-icons.js?v=1"></script>
   <script src="field-monitoring-map.js?v=1"></script>
+  <script src="field-data-collection.js?v=2"></script>
 
   <script src="field-coordinate-storage.js?v=1"></script>
   <script src="field-coordinate-capture.js?v=2"></script>
@@ -403,6 +405,29 @@ if (submodulo) {
 $('kmzUploadCancel').addEventListener('click',()=>dialog.close());function toBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(Error('No se pudo leer el archivo'));reader.readAsDataURL(file)})}
 $('kmzUploadSubmit').addEventListener('click',async()=>{if(!selected||!selected.location)return status('No hay un AOI válido seleccionado.');const file=$('kmzFile').files?.[0];if(!file||!/\.(?:kml|kmz)$/i.test(file.name)||file.size===0||file.size>5*1024*1024)return status('Elegí un archivo KML o KMZ de hasta 5 MB.');let url='';try{url=window.FTP_CONFIG?.getFlowUrl('applicationAreaUpload')||''}catch{}if(!/^https:\/\//i.test(url))return status('Falta configurar applicationAreaUpload en ftp-config.js.');$('kmzUploadSubmit').disabled=true;status('Enviando KMZ a SharePoint…');try{const base64=await toBase64(file);const extension=file.name.toLowerCase().endsWith('.kml')?'kml':'kmz';const fileName=`${selected.id.replace(/[^A-Za-z0-9_-]/g,'_')}_${Date.now()}.${extension}`;const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aoiId:selected.id,location:selected.location,season:selected.season,fts:selected.fts,fileName,fileContentBase64:base64})});if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();if(result.success!==true)throw Error(result.message||'El flujo no confirmó la carga');status('KMZ cargado correctamente: '+fileName);$('kmzFile').value='';setTimeout(()=>{if(dialog.open)dialog.close()},1100)}catch(err){status('No se completó la carga: '+err.message)}finally{$('kmzUploadSubmit').disabled=false}})})();
 </script>
+  <script>
+  (function(){
+    const launch=document.getElementById('fdcLaunch');
+    if(!launch||!window.FTPDataCollection)return;
+    launch.onclick=()=>window.FTPDataCollection.open();
+    const call=async(action,body)=>{
+      const name=action==='save'?'dataCollectionSave':'dataCollectionGet';
+      const url=window.FTP_CONFIG.getFlowUrl(name);
+      const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='save'?body:{action})});
+      if(!response.ok)throw Error('HTTP '+response.status);
+      const data=await response.json();
+      if(action==='save'&&data.success!==true)throw Error(data.message||'Guardado no confirmado');
+      return data;
+    };
+    window.FTPDataCollection.configure({
+      loadCatalog:()=>call('catalog'),loadRecords:()=>call('records'),saveRecord:record=>call('save',record)
+    });
+    fetch('Sitios_test.csv',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('CSV HTTP '+r.status);return r.text()}).then(csv=>{
+      const rows=Papa.parse(csv,{header:true,skipEmptyLines:true,transformHeader:h=>h.replace(/^\uFEFF/,'').trim()}).data;
+      window.FTPDataCollection.setLocations(rows.filter(r=>r['AOI ID']&&r.Location).map(r=>({id:String(r['AOI ID']).trim(),name:String(r.Location).trim(),crop:String(r.Crop||'').trim(),lat:parseFloat(String(r['Latitude Trial']||'').replace(',','.')),lng:parseFloat(String(r['Longitude Trial']||'').replace(',','.'))})));
+    }).catch(e=>console.warn('Data Collection AOI:',e));
+  })();
+  </script>
   <script src="medical-centers.js?v=2"></script>
 </body>
 </html>
