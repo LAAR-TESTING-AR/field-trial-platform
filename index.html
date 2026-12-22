@@ -169,15 +169,19 @@
   <script src="field-data-collection.js?v=2"></script>
   <script src="field-data-collection-ux.js?v=2"></script>
   <script src="field-data-collection-selection.js?v=1"></script>
-  <script>
+
+<script>
 (function () {
   "use strict";
 
-  const USUARIO_AUTORIZADO = "sebastian.miranda@vylor.com";
+  function controlarDataCollection() {
 
-  function configurarVisibilidadDataCollection() {
     const email = String(
       localStorage.getItem("userEmail") || ""
+    ).trim().toLowerCase();
+
+    const rol = String(
+      localStorage.getItem("userRole") || ""
     ).trim().toLowerCase();
 
     const modoViewer =
@@ -185,7 +189,9 @@
         .get("mode") === "viewer";
 
     const autorizado =
-      email === USUARIO_AUTORIZADO && !modoViewer;
+      email === "sebastian.miranda@vylor.com" &&
+      rol === "editor" &&
+      !modoViewer;
 
     const boton = document.getElementById("fdcLaunch");
 
@@ -198,15 +204,13 @@
     }
   }
 
-  configurarVisibilidadDataCollection();
+  controlarDataCollection();
 
-  window.addEventListener(
-    "storage",
-    configurarVisibilidadDataCollection
-  );
+  setInterval(controlarDataCollection, 500);
+
 })();
 </script>
-
+  
   <script src="field-coordinate-storage.js?v=1"></script>
   <script src="field-coordinate-capture.js?v=2"></script>
   <script src="field-coordinate-popup-integration.js?v=3"></script>
