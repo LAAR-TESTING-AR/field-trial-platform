@@ -179,6 +179,19 @@
     return cargaPromise;
   }
 
+  // Prefer the UTC timestamp embedded in VisitId; preserve CaptureDate as fallback.
+  function fechaVisitaUTC(visita) {
+    const id = String(visita?.visitId || "");
+    const match = id.match(/(?:^|-)Trial-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z(?:$|-)/i);
+    if (match) {
+      const [, yy, mm, dd, hh, mi, ss] = match;
+      const iso = `${yy}-${mm}-${dd}T${hh}:${mi}:${ss}Z`;
+      const parsed = Date.parse(iso);
+      if (Number.isFinite(parsed) && new Date(parsed).toISOString() === `${yy}-${mm}-${dd}T${hh}:${mi}:${ss}.000Z`) return parsed;
+    }
+    const fallback = Date.parse(visita?.captureDate || "");
+    return Number.isFinite(fallback) ? fallback : 0;
+  }
   function normalizar(valor) {
     return texto(valor).toLowerCase();
   }
@@ -268,8 +281,8 @@
       )
       .sort((a, b) => {
         const diferenciaFecha =
-          new Date(b.captureDate).getTime() -
-          new Date(a.captureDate).getTime();
+          fechaVisitaUTC(b) -
+          fechaVisitaUTC(a);
 
         if (diferenciaFecha !== 0) {
           return diferenciaFecha;
@@ -320,8 +333,8 @@
       })
       .sort(
         (a, b) =>
-          new Date(b.captureDate).getTime() -
-          new Date(a.captureDate).getTime()
+          fechaVisitaUTC(b) -
+          fechaVisitaUTC(a)
       );
   }
 
@@ -396,6 +409,7 @@
     refrescarHastaEncontrar,
     obtenerFotos,
     obtenerVisitas,
+    fechaVisitaUTC,
     limpiarComentario,
     colorScore,
     actualizarComentarioVisita,
