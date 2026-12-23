@@ -35,6 +35,13 @@
     }).format(fecha);
   }
 
+  function fechaVisible(visita) {
+    if (String(visita?.photoType || "").toLowerCase() === "trial") {
+      const ts = window.FieldPhotoHistory?.fechaVisitaUTC?.(visita);
+      if (ts) return new Date(ts).toISOString();
+    }
+    return visita?.captureDate;
+  }
   function etiquetaScore(score) {
     const valor = Number(score);
     if (valor === 9) return "Excelente";
@@ -78,7 +85,7 @@
     tarjeta.innerHTML = `
       <div class="field-history-visita-cabecera">
         <span class="${claseTipo}">${escaparHTML(visita.photoType || "Foto")}</span>
-        <span class="field-history-fecha">${escaparHTML(formatearFecha(visita.captureDate))}</span>
+        <span class="field-history-fecha">${escaparHTML(formatearFecha(fechaVisible(visita)))}</span>
       </div>
       ${!esAccess
         ? (scoreValido
@@ -110,7 +117,7 @@
         eliminar.textContent = "🗑️ Eliminar visita";
         eliminar.style.cssText = "display:block;margin:12px 0 0 auto;padding:9px 12px;background:#fff0ef;border:1px solid #c94b45;color:#9d2d28;border-radius:9px;font-weight:800;cursor:pointer";
         eliminar.onclick = async () => {
-          if (!window.confirm(`Eliminar visita de ${visita.location} (${visita.aoiId}), ${formatearFecha(visita.captureDate)}? Se eliminarán ${visita.photos.length} registros de fotografías de SharePoint.`)) return;
+          if (!window.confirm(`Eliminar visita de ${visita.location} (${visita.aoiId}), ${formatearFecha(fechaVisible(visita))}? Se eliminarán ${visita.photos.length} registros de fotografías de SharePoint.`)) return;
           eliminar.disabled = true; eliminar.textContent = "Eliminando...";
           try {
             await window.FieldPhotoHistory.eliminarVisita(visita);
@@ -165,9 +172,9 @@
       hito.className = "field-timeline-milestone";
       hito.type = "button";
       hito.setAttribute("aria-label",
-        `${formatearFecha(visita.captureDate)}, ${visita.cropStage || "sin estadio"}, ${scoreValido ? `score ${score}` : "sin evaluar"}`);
+        `${formatearFecha(fechaVisible(visita))}, ${visita.cropStage || "sin estadio"}, ${scoreValido ? `score ${score}` : "sin evaluar"}`);
       hito.innerHTML = `
-        <span class="field-timeline-date">${escaparHTML(formatearFechaBreve(visita.captureDate))}</span>
+        <span class="field-timeline-date">${escaparHTML(formatearFechaBreve(fechaVisible(visita)))}</span>
         <span class="field-timeline-icon-wrap" style="--timeline-color: ${escaparHTML(color)};">
           ${window.FieldPhotoTimelineIcons.obtenerIcono(crop, {
             color,
@@ -213,7 +220,7 @@
     panel.style.cssText = "padding-top:12px;overflow-x:auto";
     const puntos = visitas.map((visita, indice) => ({
       visita, indice, score: Number(visita.visitScore),
-      fecha: new Date(visita.captureDate).getTime()
+      fecha: window.FieldPhotoHistory?.fechaVisitaUTC?.(visita) ?? new Date(visita.captureDate).getTime()
     })).filter(p => Number.isInteger(p.score) && p.score >= 1 && p.score <= 9 && Number.isFinite(p.fecha))
       .sort((a,b) => a.fecha - b.fecha || b.indice - a.indice);
 
@@ -259,10 +266,10 @@
       if (puntos.length > 1) nodo("polyline", {points:coordenadas,fill:"none",stroke:"#57786a","stroke-width":2.5,"stroke-linejoin":"round"});
       puntos.forEach((p,i) => {
         const color = window.FieldPhotoHistory.colorScore(p.score);
-        const circulo = nodo("circle", {cx:x(i),cy:y(p.score),r:8,fill:color,stroke:"white","stroke-width":2,tabindex:0,role:"button","aria-label":`${formatearFecha(p.visita.captureDate)}, score ${p.score}, ${etiquetaScore(p.score)}. Ir a visita.`,style:"cursor:pointer"});
+        const circulo = nodo("circle", {cx:x(i),cy:y(p.score),r:8,fill:color,stroke:"white","stroke-width":2,tabindex:0,role:"button","aria-label":`${formatearFecha(fechaVisible(p.visita))}, score ${p.score}, ${etiquetaScore(p.score)}. Ir a visita.`,style:"cursor:pointer"});
         circulo.addEventListener("click", () => destacarVisita(p.indice));
         circulo.addEventListener("keydown", e => {if(e.key === "Enter" || e.key === " "){e.preventDefault();destacarVisita(p.indice);}});
-        nodo("text", {x:x(i),y:alto-20,"text-anchor":"middle",fill:"#44584d","font-size":11},formatearFechaBreve(p.visita.captureDate));
+        nodo("text", {x:x(i),y:alto-20,"text-anchor":"middle",fill:"#44584d","font-size":11},formatearFechaBreve(fechaVisible(p.visita)));
       });
       panel.appendChild(svg);
       const nota = document.createElement("p");
