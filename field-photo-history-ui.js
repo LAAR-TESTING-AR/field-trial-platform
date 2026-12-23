@@ -104,6 +104,24 @@
         : ""}
     `;
 
+      if (!esAccess && String(localStorage.getItem("userRole") || "").trim().toLowerCase() === "editor" && !window.FieldTrialAppMode?.isViewer) {
+        const eliminar = document.createElement("button");
+        eliminar.type = "button";
+        eliminar.textContent = "🗑️ Eliminar visita";
+        eliminar.style.cssText = "display:block;margin:12px 0 0 auto;padding:9px 12px;background:#fff0ef;border:1px solid #c94b45;color:#9d2d28;border-radius:9px;font-weight:800;cursor:pointer";
+        eliminar.onclick = async () => {
+          if (!window.confirm(`Eliminar visita de ${visita.location} (${visita.aoiId}), ${formatearFecha(visita.captureDate)}? Se eliminarán ${visita.photos.length} registros de fotografías de SharePoint.`)) return;
+          eliminar.disabled = true; eliminar.textContent = "Eliminando...";
+          try {
+            await window.FieldPhotoHistory.eliminarVisita(visita);
+            await renderizarHistorialAbierto();
+          } catch (error) {
+            alert("No se pudo eliminar la visita: " + error.message);
+            eliminar.disabled = false; eliminar.textContent = "🗑️ Eliminar visita";
+          }
+        };
+        tarjeta.appendChild(eliminar);
+      }
     tarjeta.querySelectorAll(".field-history-foto").forEach(boton => {
       boton.addEventListener("click", () => abrirFoto(boton.dataset.photoUrl));
     });
