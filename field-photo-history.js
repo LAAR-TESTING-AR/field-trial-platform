@@ -160,7 +160,7 @@
             })
           );
 
-          resolve(registros);
+          resolve(registros.filter(registro => !isDeleted(registro)));
         },
 
         error: error => {
@@ -237,10 +237,29 @@
     };
   }
 
+    const DELETED_KEY = "ftpDeletedTrialVisits";
+    function deletedVisits() { try { return JSON.parse(localStorage.getItem(DELETED_KEY) || "[]"); } catch { return []; } }
+    function isDeleted(r) { return deletedVisits().some(d => d.visitId === r.visitId && d.aoiId === r.aoiId && String(r.photoType).toLowerCase() === "trial"); }
+    async function eliminarVisita(visita) {
+      const visitId = texto(visita?.visitId), aoiId = texto(visita?.aoiId);
+      if (!visitId || !aoiId || String(visita.photoType).toLowerCase() !== "trial") throw Error("Visita Trial inválida");
+      const url = window.FTP_CONFIG.getFlowUrl("trialVisitDelete");
+      const response = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({visitId,aoiId})});
+      if (!response.ok) throw Error("HTTP " + response.status);
+      const result = await response.json();
+      if (result.success !== true) throw Error(result.message || "El flujo no confirmó la eliminación");
+      const removed = deletedVisits();
+      if (!removed.some(x => x.visitId === visitId && x.aoiId === aoiId)) removed.push({visitId,aoiId});
+      localStorage.setItem(DELETED_KEY, JSON.stringify(removed));
+      registros = registros.filter(r => !isDeleted(r));
+      window.dispatchEvent(new CustomEvent("fieldphotos:history-updated", {detail:{deletedVisitId:visitId,aoiId}}));
+      return result;
+    }
   async function obtenerFotos(aoiId, photoType) {
     await cargarHistorial();
 
     return registros
+      .filter(registro => !isDeleted(registro))
       .filter(registro =>
         normalizar(registro.aoiId) ===
           normalizar(aoiId) &&
@@ -380,7 +399,8 @@
     limpiarComentario,
     colorScore,
     actualizarComentarioVisita,
-    abrirEditorComentario
+    abrirEditorComentario,
+    eliminarVisita
   };
 
   cargarHistorial().catch(() => {
