@@ -34,7 +34,7 @@
     for (const foto of registros || []) {
       if (normalizar(foto.photoType) !== "trial" || !foto.aoiId) continue;
       const clave = normalizar(foto.aoiId);
-      const t = Date.parse(foto.captureDate);
+      const t = window.FieldPhotoHistory?.fechaVisitaUTC?.(foto) ?? Date.parse(foto.captureDate);
       const previo = agrupados.get(clave);
       if (!previo || (Number.isFinite(t) && t > previo.t)) {
         agrupados.set(clave, { foto, t: Number.isFinite(t) ? t : -Infinity });
