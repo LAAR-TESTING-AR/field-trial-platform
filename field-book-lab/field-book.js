@@ -441,6 +441,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       library.innerHTML = `
         <header style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid #d5e1da">
           <div><span style="font-size:11px;font-weight:950;letter-spacing:.14em;color:#0b6b3a">FIELD BOOK LIBRARY</span><h1 style="margin:5px 0 4px;color:#174c31;font-size:32px">Elegí tus localidades</h1><p style="margin:0;color:#62736a;font-size:13px">Filtrá por campaña, cultivo y estación. Después seleccioná únicamente los libros que necesitás.</p></div>
+          <div style="display:grid;gap:5px;min-width:180px"><button id="fbLibrarySync" type="button" style="min-height:43px;padding:10px 15px;border:0;border-radius:10px;background:#0b6b3a;color:#fff;font-size:11px;font-weight:950;cursor:pointer">↻ SINCRONIZAR DATOS</button><small id="fbLibrarySyncStatus" style="color:#607067;font-size:10px">Actualización manual</small></div>
           <button id="fbOpenAnalytics" type="button" style="min-height:43px;padding:10px 15px;margin-left:auto;border:0;border-radius:10px;background:#174c31;color:#fff;font-size:10px;font-weight:950;cursor:pointer">▥ ANALYTICS</button><label style="display:grid;gap:5px;color:#607067;font-size:10px;font-weight:900">CAMPAIGN<select id="fbLibraryCampaign" style="min-width:220px;min-height:43px;padding:8px 11px;border:1px solid #aebfb5;border-radius:10px;background:#fff;color:#174c31;font-size:14px;font-weight:850">${campaigns.map(value => `<option value="${value}" ${value===selectedCampaign?'selected':''}>${value}</option>`).join("")}</select></label>
         </header>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px">${crops.map(crop => `<button type="button" data-crop="${crop}" style="padding:14px;border:2px solid ${crop===selectedCrop?'#0b6b3a':'#d3dfd8'};border-radius:13px;background:${crop===selectedCrop?'#e7f5ec':'#fff'};color:#174c31;font-size:13px;font-weight:950;cursor:pointer"><span style="font-size:28px;margin-right:8px">${iconoCultivo(crop)}</span>${crop.toUpperCase()}</button>`).join("")}</div>
@@ -461,6 +462,21 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       library.querySelectorAll("[data-open-aoi]").forEach(button => button.addEventListener("click",()=>openBook(button.dataset.openAoi)));
       library.querySelectorAll("[data-select-aoi]").forEach(box => box.addEventListener("change",()=>{box.checked?selectedAois.add(box.dataset.selectAoi):selectedAois.delete(box.dataset.selectAoi);render();}));
       library.querySelector("#fbSelectAll")?.addEventListener("click",()=>{const allSelected=visibleBooks.every(book=>selectedAois.has(book.aoiId));visibleBooks.forEach(book=>allSelected?selectedAois.delete(book.aoiId):selectedAois.add(book.aoiId));render();});
+    const syncButton=library.querySelector("#fbLibrarySync");
+    const syncStatus=library.querySelector("#fbLibrarySyncStatus");
+    const previousSync=localStorage.getItem("fieldBookCatalogLastSync");
+    if(previousSync)syncStatus.textContent=`Última: ${new Date(previousSync).toLocaleString("es-AR")}`;
+    syncButton?.addEventListener("click",async()=>{
+      if(!navigator.onLine){syncStatus.textContent="Sin conexión. Los libros offline siguen disponibles.";return;}
+      syncButton.disabled=true;syncButton.textContent="SINCRONIZANDO...";syncStatus.textContent="Consultando SharePoint...";
+      try{
+        await cargarLayoutsDesdeSharePoint();
+        if(!Object.keys(layoutsEmbebidos).length)throw new Error("No se encontraron AOI");
+        localStorage.setItem("fieldBookCatalogLastSync",new Date().toISOString());
+        completarSelectorAoi();selectorAoi.disabled=false;
+        cargarFieldBookAnalytics("ALL").catch(e=>console.warn("Analytics no disponible",e));
+      }catch(error){console.error(error);syncStatus.textContent=`Error: ${error.message}`;syncButton.disabled=false;syncButton.textContent="↻ REINTENTAR";}
+    });
     library.querySelector("#fbDownloadSelected")?.addEventListener("click",async e=>{if(!selectedAois.size)return;const b=e.currentTarget;b.disabled=true;b.textContent="DOWNLOADING...";try{for(const id of selectedAois)await saveOfflineBook(id);offlineIds=new Set((await getOfflineBooks()).map(x=>x.aoiId));selectedAois.clear();render();alert("Field Books disponibles offline.");}catch(error){console.error(error);alert(`No se pudo descargar: ${error.message}`);render();}});
     library.querySelectorAll("[data-remove-offline]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm(`Eliminar descarga offline de ${b.dataset.removeOffline}?`))return;await removeOfflineBook(b.dataset.removeOffline);offlineIds=new Set((await getOfflineBooks()).map(x=>x.aoiId));render();}));
     }
