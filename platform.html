@@ -1103,6 +1103,7 @@ Harvesting Tracker, KPIs, Timeline y Dashboard.
   Open Module
 </a>
 </div>
+<div class="card" id="fieldBookModuleCard" style="display:none;--modulo-color:#137a51"><div class="icono" aria-hidden="true"><span style="font-size:39px;color:white">▤</span></div><h2>Field Book</h2><p>Planting layouts, issues and checklists. Prepare books for offline field work.</p><div class="mini-kpi"><div class="mini-kpi-valor" style="color:#137a51">FIELD READY</div><div class="mini-kpi-label">Planting execution</div></div><a class="boton" href="field-book-lab/" style="background:#137a51;border-color:#137a51">Open Module</a></div>
 <!--
 
 <div class="card">
@@ -1208,5 +1209,6 @@ if (logoutBtn) {
   if(target && button){target.appendChild(button);button.setAttribute('aria-label','Centros médicos cerca de mí');}
 })();
 </script>
+<script>(function(){const card=document.getElementById('fieldBookModuleCard');if(card&&localStorage.getItem('loggedIn')==='true'&&localStorage.getItem('fieldBookAccess')==='true')card.style.display='flex';})();</script>
 </body>
 </html>
