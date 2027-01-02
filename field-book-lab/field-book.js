@@ -1549,24 +1549,20 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     volverInicioFieldBook();
   }
 
-  // Field Map mobile: same edge-to-edge scroll window as Issues, no page-level horizontal overflow.
-  if (!document.getElementById("fbMobileFieldMapFix")) {
-    const style=document.createElement("style");
-    style.id="fbMobileFieldMapFix";
-    style.textContent=`@media(max-width:700px){
-      #fieldBookContent,#fieldBookContent>div,#fieldBookLayoutView,#fieldBookLayoutView>section{box-sizing:border-box!important;min-width:0!important;max-width:100%!important}
-      #fieldBookContent>div{padding:8px!important}
-      #fieldBookLayoutView:not([hidden]){display:block!important;width:100%!important}
-      #fieldBookLayoutView>section{width:100%!important;padding:8px!important;overflow:visible!important}
-      #fieldBookLayoutView>section>div:first-child{display:block!important;width:100%!important;min-width:0!important}
-      #fieldBookLayoutView>section>div:first-child>div{width:100%!important;min-width:0!important;max-width:100%!important}
-      #fieldBookLayoutView .fb-field-map-viewport{box-sizing:border-box!important;display:block!important;width:calc(100vw - 32px)!important;max-width:none!important;min-width:0!important;position:relative!important;left:50%!important;transform:translateX(-50%)!important;margin:8px 0!important;padding:8px!important;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-      #fieldBookLayoutView>aside{width:100%!important;max-width:100%!important;box-sizing:border-box!important;max-height:none!important}
-      #fieldBookRealDetail{overflow-wrap:anywhere}
-      #fieldBookRealDetail>div{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-    }`;
-    document.head.appendChild(style);
-  }
+  // Mobile Field Map: fixed-width viewport, independent horizontal scrolling.
+  const mapStyle=document.getElementById("fbMobileFieldMapFix") || document.createElement("style");
+  mapStyle.id="fbMobileFieldMapFix";
+  mapStyle.textContent=`@media(max-width:700px){
+    #fieldBookLayoutView:not([hidden]){display:block!important;width:100%!important;min-width:0!important}
+    #fieldBookLayoutView>section{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:8px!important;overflow:hidden!important}
+    #fieldBookLayoutView>section>div:first-child{display:block!important;min-width:0!important;width:100%!important}
+    #fieldBookLayoutView>section>div:first-child>div{min-width:0!important;max-width:100%!important}
+    #fieldBookLayoutView .fb-field-map-viewport{display:block!important;box-sizing:border-box!important;position:static!important;transform:none!important;left:auto!important;margin:6px 0!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:auto!important;padding:8px!important;-webkit-overflow-scrolling:touch}
+    #fieldBookLayoutView>aside{box-sizing:border-box!important;width:100%!important;max-width:100%!important;max-height:none!important}
+    #fieldBookRealDetail{overflow-wrap:anywhere}
+    #fieldBookRealDetail>div{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  }`;
+  if(!mapStyle.isConnected)document.head.appendChild(mapStyle);
   function activarVistaFieldBook(vista) {
     // Any transient Field Map gesture UI belongs only to the layout page.
     // Close it as soon as the user navigates to another book page.
@@ -1626,11 +1622,8 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     if (!target) return;
 
     target.click();
-    target.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-      inline: "center"
-    });
+    const viewport=target.closest(".fb-field-map-viewport");
+    if(viewport)viewport.scrollLeft=Math.max(0,target.offsetLeft-viewport.clientWidth/2);
   }
 
 
