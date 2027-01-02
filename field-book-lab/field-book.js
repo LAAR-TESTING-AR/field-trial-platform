@@ -14,6 +14,38 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
 
   const FIELD_BOOK_SYNC_QUEUE_KEY = "fieldBookSyncQueue:v1";
   let fieldBookSyncEnCurso = false;
+  // Keep the display awake only while an explicit sync is running.
+  let fbWakeLock = null;
+  let fbWakeUsers = 0;
+  async function fbAcquireWakeLock() {
+    fbWakeUsers++;
+    if (fbWakeLock || document.visibilityState !== "visible" || !navigator.wakeLock?.request) return;
+    try {
+      fbWakeLock = await navigator.wakeLock.request("screen");
+      fbWakeLock.addEventListener("release", () => { fbWakeLock = null; }, {once:true});
+    } catch (error) {
+      console.warn("Field Book: screen wake lock unavailable", error);
+    }
+  }
+  async function fbReleaseWakeLock() {
+    fbWakeUsers = Math.max(0, fbWakeUsers - 1);
+    if (fbWakeUsers === 0 && fbWakeLock) {
+      const lock = fbWakeLock;
+      fbWakeLock = null;
+      try { await lock.release(); } catch (_) {}
+    }
+  }
+  async function fbWhileAwake(operation) {
+    await fbAcquireWakeLock();
+    try { return await operation(); }
+    finally { await fbReleaseWakeLock(); }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && fbWakeUsers > 0 && !fbWakeLock) {
+      fbAcquireWakeLock().then(() => { fbWakeUsers = Math.max(1, fbWakeUsers - 1); });
+    }
+  });
+
 
   function leerSyncQueue() {
     try {
@@ -116,6 +148,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       return { synced: 0, failed: 0, remaining: pendientesSyncCount() };
     }
     fieldBookSyncEnCurso = true;
+    await fbAcquireWakeLock();
     actualizarSyncUI("Syncing...");
     let synced = 0;
     let failed = 0;
@@ -124,7 +157,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       const current = snapshot[index];
       actualizarSyncUI(`Syncing ${index + 1}/${snapshot.length}...`);
       try {
-        await guardarEnSharePoint(current.payload);
+        await fbWhileAwake(() => guardarEnSharePoint(current.payload));
         const liveQueue = leerSyncQueue().filter(entry => entry.id !== current.id);
         guardarSyncQueue(liveQueue);
         synced += 1;
@@ -143,6 +176,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       }
     }
     fieldBookSyncEnCurso = false;
+    await fbReleaseWakeLock();
     const remaining = pendientesSyncCount();
     actualizarSyncUI(remaining ? `${remaining} pending` : "All synced");
     if (manual) {
@@ -473,7 +507,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       if(!navigator.onLine){syncStatus.textContent="Sin conexión. Los libros offline siguen disponibles.";return;}
       syncButton.disabled=true;syncButton.textContent="SINCRONIZANDO...";syncStatus.textContent="Consultando SharePoint...";
       try{
-        await cargarLayoutsDesdeSharePoint();
+        await fbWhileAwake(() => cargarLayoutsDesdeSharePoint());
         if(!Object.keys(layoutsEmbebidos).length)throw new Error("No se encontraron AOI");
         localStorage.setItem("fieldBookCatalogLastSync",new Date().toISOString());
         completarSelectorAoi();selectorAoi.disabled=false;
@@ -2216,7 +2250,7 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
     selectorAoi.innerHTML = '<option value="">Cargando AOI desde SharePoint...</option>';
 
     try {
-      await cargarLayoutsDesdeSharePoint();
+      await fbWhileAwake(() => cargarLayoutsDesdeSharePoint());
       try {
         const analytics = await cargarFieldBookAnalytics("ALL");
         console.info("=== FIELD BOOK ANALYTICS DIAGNOSTIC ===");
@@ -2287,7 +2321,7 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
       if(!navigator.onLine){msg.textContent="Sin conexión. Usá los libros descargados.";return;}
       syncBtn.disabled=true;syncBtn.textContent="SINCRONIZANDO...";msg.textContent="Actualizando planos, localidades y configuraciones...";
       try{
-        await cargarLayoutsDesdeSharePoint();
+        await fbWhileAwake(() => cargarLayoutsDesdeSharePoint());
         if(!Object.keys(layoutsEmbebidos).length)throw new Error("No se encontraron AOI");
         localStorage.setItem("fieldBookCatalogLastSync",new Date().toISOString());showLast();
         completarSelectorAoi();selectorAoi.disabled=false;
@@ -2338,7 +2372,7 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
       if(!navigator.onLine){msg.textContent="Sin conexión. Los libros offline siguen disponibles.";renderSmartSync();return;}
       smartRunning=true;smartError="";msg.textContent="Actualizando planos, settings y planificación...";renderSmartSync();
       try{
-        await cargarLayoutsDesdeSharePoint();
+        await fbWhileAwake(() => cargarLayoutsDesdeSharePoint());
         if(!Object.keys(layoutsEmbebidos).length)throw new Error("No se encontraron AOI");
         localStorage.setItem("fieldBookCatalogLastSync",new Date().toISOString());
         completarSelectorAoi();selectorAoi.disabled=false;
