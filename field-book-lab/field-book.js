@@ -1761,6 +1761,13 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
                 }`;
               document.head.appendChild(responsive);
             }
+            // Keep the information card inset from the book's right boundary.
+            // Only this card is narrowed; the already-correct map is untouched.
+            infoPanel.style.setProperty("width", "calc(100% - 24px)", "important");
+            infoPanel.style.setProperty("max-width", "calc(100% - 24px)", "important");
+            infoPanel.style.setProperty("margin-left", "12px", "important");
+            infoPanel.style.setProperty("margin-right", "12px", "important");
+            infoPanel.style.setProperty("overflow", "hidden", "important");
             infoPanel.appendChild(summary);
             infoPanel.appendChild(detail);
             const mapPanel = panel("fb-field-map-grid-panel");
