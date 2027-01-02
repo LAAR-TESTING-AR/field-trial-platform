@@ -1549,22 +1549,21 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     volverInicioFieldBook();
   }
 
-  // Mobile-only layout: keep Field Map within the same viewport width as Issues Map.
+  // Field Map mobile: same edge-to-edge scroll window as Issues, no page-level horizontal overflow.
   if (!document.getElementById("fbMobileFieldMapFix")) {
     const style=document.createElement("style");
     style.id="fbMobileFieldMapFix";
     style.textContent=`@media(max-width:700px){
-      #fieldBookContent,#fieldBookContent>div,#fieldBookLayoutView{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
-      #fieldBookContent>div{padding:10px!important;overflow-x:hidden!important}
-      #fieldBookLayoutView:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important}
-      #fieldBookLayoutView>section{min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:10px!important}
-      #fieldBookLayoutView>section>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
-      #fieldBookLayoutView>section>div:first-child>div{min-width:0!important;max-width:100%!important}
-      #fieldBookLayoutView .fb-field-map-viewport{display:block!important;min-width:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:8px!important}
-      #fieldBookLayoutView>aside{min-width:0!important;max-width:100%!important;max-height:none!important;box-sizing:border-box!important}
+      #fieldBookContent,#fieldBookContent>div,#fieldBookLayoutView,#fieldBookLayoutView>section{box-sizing:border-box!important;min-width:0!important;max-width:100%!important}
+      #fieldBookContent>div{padding:8px!important}
+      #fieldBookLayoutView:not([hidden]){display:block!important;width:100%!important}
+      #fieldBookLayoutView>section{width:100%!important;padding:8px!important;overflow:visible!important}
+      #fieldBookLayoutView>section>div:first-child{display:block!important;width:100%!important;min-width:0!important}
+      #fieldBookLayoutView>section>div:first-child>div{width:100%!important;min-width:0!important;max-width:100%!important}
+      #fieldBookLayoutView .fb-field-map-viewport{box-sizing:border-box!important;display:block!important;width:calc(100vw - 32px)!important;max-width:none!important;min-width:0!important;position:relative!important;left:50%!important;transform:translateX(-50%)!important;margin:8px 0!important;padding:8px!important;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+      #fieldBookLayoutView>aside{width:100%!important;max-width:100%!important;box-sizing:border-box!important;max-height:none!important}
       #fieldBookRealDetail{overflow-wrap:anywhere}
       #fieldBookRealDetail>div{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-      #fieldBookLayoutView .field-book-stake-summary{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
     }`;
     document.head.appendChild(style);
   }
@@ -1585,6 +1584,10 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       el.hidden=!active;
       el.style.display=active ? (name === "layout" ? "grid" : "block") : "none";
     });
+      if(vista==="layout")requestAnimationFrame(()=>{
+        const map=document.querySelector(".fb-field-map-viewport");
+        if(map)map.scrollLeft=0;
+      });
     Object.entries(tabs).forEach(([name,id]) => {
       const el=document.getElementById(id);
       if(!el) return;
