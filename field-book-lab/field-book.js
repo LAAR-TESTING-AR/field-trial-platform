@@ -1740,6 +1740,27 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
               return el;
             };
             const infoPanel = panel("fb-field-map-info-panel");
+            // The former summary had 360px + 560px fixed minimum columns.
+            // Those minimums clipped Plot Detail on narrow screens.
+            summary.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;width:100%;max-width:100%;box-sizing:border-box";
+            for (const child of summary.children) {
+              child.style.minWidth = "0";
+              child.style.maxWidth = "100%";
+              child.style.boxSizing = "border-box";
+            }
+            detail.style.cssText += ";display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere";
+            if (!document.getElementById("fbFieldDetailResponsive")) {
+              const responsive = document.createElement("style");
+              responsive.id = "fbFieldDetailResponsive";
+              responsive.textContent = `#fieldBookLayoutView .fb-field-map-info-panel{overflow:visible!important}
+                #fieldBookLayoutView .fb-field-map-info-panel #fieldBookRealDetail>div{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px 12px!important}
+                #fieldBookLayoutView .fb-field-map-info-panel #fieldBookRealDetail span{min-width:0!important;overflow-wrap:anywhere!important}
+                @media(max-width:700px){
+                  #fieldBookLayoutView .fb-field-map-info-panel{padding:10px!important}
+                  #fieldBookLayoutView .fb-field-map-info-panel #fieldBookRealDetail>div{grid-template-columns:minmax(0,1fr)!important}
+                }`;
+              document.head.appendChild(responsive);
+            }
             infoPanel.appendChild(summary);
             infoPanel.appendChild(detail);
             const mapPanel = panel("fb-field-map-grid-panel");
