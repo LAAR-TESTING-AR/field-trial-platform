@@ -1105,34 +1105,18 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 
-/* =========================================================
-   V15 - ONE CHANGE ONLY: CENTER FIELD MAP LIKE ISSUES
-   Active stable JS: V16. No JS changes required.
-   ========================================================= */
+/* Field Map mobile: one canonical viewport rule, no inherited offsets. */
 @media(max-width:700px){
   #fieldBookLayoutView .fb-field-map-viewport{
-    width:calc(100% - 24px)!important;
-    max-width:calc(100% - 24px)!important;
-    min-width:0!important;
-    margin-left:12px!important;
-    margin-right:12px!important;
-    padding-left:8px!important;
-    padding-right:8px!important;
-    box-sizing:border-box!important;
-    overflow-x:auto!important;
-    -webkit-overflow-scrolling:touch!important;
+    display:block!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;margin:0!important;padding:8px!important;
+    box-sizing:border-box!important;overflow-x:auto!important;overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
   }
   #fieldBookLayoutView .fb-field-map-viewport>.fb-plot-column-header{
-    margin-left:41px!important;
-    width:max-content!important;
-    min-width:max-content!important;
-    max-width:none!important;
+    margin-left:41px!important;margin-right:0!important;
+    width:max-content!important;min-width:max-content!important;max-width:none!important;
     flex-wrap:nowrap!important;
-  }
-  #fieldBookLayoutView .fb-field-map-viewport>div:last-child{
-    width:max-content!important;
-    min-width:max-content!important;
-    max-width:none!important;
   }
 }
 
