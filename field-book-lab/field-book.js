@@ -2180,6 +2180,28 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
   );
 
 
-  iniciarFieldBookData();
+  // V20: catalog refresh is initiated only by the user.
+  const catalogLanding=document.getElementById("fieldBookLanding");
+  const catalogPanel=catalogLanding?.querySelector(".fb-library-loading");
+  if(catalogPanel){
+    catalogPanel.innerHTML=`<div style="font-size:34px">📚</div><strong>Preparar Field Book</strong><span id="fbCatalogStatus">Sincronizá los datos cuando tengas conexión.</span><button id="fbCatalogSync" type="button" style="margin-top:15px;padding:13px 22px;border:0;border-radius:11px;background:#0b6b3a;color:white;font-weight:950;cursor:pointer">↻ SINCRONIZAR DATOS</button><small id="fbCatalogLastSync" style="display:block;margin-top:9px;color:#607067"></small>`;
+    const syncBtn=catalogPanel.querySelector("#fbCatalogSync"),msg=catalogPanel.querySelector("#fbCatalogStatus"),last=catalogPanel.querySelector("#fbCatalogLastSync");
+    const showLast=()=>{const t=localStorage.getItem("fieldBookCatalogLastSync");last.textContent=t?`Última sincronización: ${new Date(t).toLocaleString("es-AR")}`:"Sin sincronización previa registrada";};
+    showLast();
+    syncBtn.addEventListener("click",async()=>{
+      if(!navigator.onLine){msg.textContent="Sin conexión. Usá los libros descargados.";return;}
+      syncBtn.disabled=true;syncBtn.textContent="SINCRONIZANDO...";msg.textContent="Actualizando planos, localidades y configuraciones...";
+      try{
+        await cargarLayoutsDesdeSharePoint();
+        if(!Object.keys(layoutsEmbebidos).length)throw new Error("No se encontraron AOI");
+        localStorage.setItem("fieldBookCatalogLastSync",new Date().toISOString());showLast();
+        completarSelectorAoi();selectorAoi.disabled=false;
+        cargarFieldBookAnalytics("ALL").catch(e=>console.warn("Analytics no disponible",e));
+      }catch(error){console.error(error);msg.textContent=`No se pudo sincronizar: ${error.message}`;syncBtn.disabled=false;syncBtn.textContent="↻ REINTENTAR";}
+    });
+  }
+  selectorAoi.disabled=true;
+  // Previously downloaded AOIs can be opened without a new network request.
+  loadOfflineBooks().then(rows=>{if(rows.length){completarSelectorAoi();selectorAoi.disabled=false;}}).catch(e=>console.warn("Offline books",e));
 
 })();
