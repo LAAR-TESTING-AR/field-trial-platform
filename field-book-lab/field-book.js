@@ -420,6 +420,8 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     library.id = "fieldBookVisualLibrary";
     library.style.cssText = "width:min(1180px,calc(100% - 28px));min-height:calc(100vh - 105px);margin:18px auto;padding:24px;box-sizing:border-box;border:1px solid #cbd9d1;border-radius:20px;background:linear-gradient(180deg,#f9fcfa,#edf5f0);color:#26352d;box-shadow:0 18px 42px rgba(23,76,49,.12)";
     app.insertBefore(library, app.firstChild);
+    const homeRoot=document.getElementById("fieldBookAppHome");
+    library.style.display=homeRoot && homeRoot.style.display!=="none" ? "none" : "block";
     function openBook(aoiId) {
       library.style.display = "none";
       if (landing) landing.style.display = "none";
@@ -452,6 +454,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
           <div style="max-height:46vh;overflow:auto">${visibleBooks.map(book => { const status=estadoLibroAoi(book.aoiId); return `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 15px;border-bottom:1px solid #edf2ef"><input type="checkbox" data-select-aoi="${book.aoiId}" ${selectedAois.has(book.aoiId)?'checked':''} style="width:18px;height:18px;accent-color:#0b6b3a"><button type="button" data-open-aoi="${book.aoiId}" style="padding:0;border:0;background:transparent;text-align:left;cursor:pointer"><strong style="display:block;color:#174c31;font-size:14px">📗 ${book.aoiId}</strong><span style="display:block;margin-top:3px;color:#718078;font-size:10px">${book.crop} · ${book.plantingSeason}</span></button><div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap"><span style="padding:5px 8px;border-radius:999px;background:${offlineIds.has(book.aoiId)?'#e7f5ec':'#eef1ef'};color:${offlineIds.has(book.aoiId)?'#0b6b3a':'#66736b'};font-size:8px;font-weight:950">${offlineIds.has(book.aoiId)?'✓ OFFLINE READY':'☁ ONLINE ONLY'}</span>${offlineIds.has(book.aoiId)?`<button type="button" data-remove-offline="${book.aoiId}" style="padding:5px 7px;border:1px solid #b8c5bd;border-radius:7px;background:#fff;color:#66736b;font-size:8px;font-weight:900;cursor:pointer">REMOVE</button>`:''}<span style="padding:5px 8px;border-radius:999px;background:${status.bg};color:${status.color};font-size:8px;font-weight:950">${status.mark} ${status.label}</span></div></div>`; }).join("") || `<div style="padding:28px;text-align:center;color:#718078">No hay AOI para esta combinación.</div>`}</div>
         </section>
         <footer style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px"><span style="color:#687970;font-size:11px">${offlineIds.size} Field Book${offlineIds.size===1?'':'s'} disponibles offline.</span><button type="button" id="fbDownloadSelected" ${selectedAois.size?'':'disabled'} style="padding:11px 16px;border:0;border-radius:10px;background:${selectedAois.size?'#0b6b3a':'#b9c6bf'};color:#fff;font-size:11px;font-weight:950;cursor:${selectedAois.size?'pointer':'not-allowed'}">DOWNLOAD SELECTED (${selectedAois.size})</button></footer>`;
+      library.querySelector("#fbBackAppHome")?.addEventListener("click",()=>window.dispatchEvent(new Event("fieldbook:show-home")));
       library.querySelector("#fbOpenAnalytics")?.addEventListener("click",()=>montarAnalyticsVisual(library));
       const aoiSearchInput=library.querySelector("#fbAoiSearch");
       aoiSearchInput?.addEventListener("input",event=>{aoiSearchText=event.target.value;const cursor=event.target.selectionStart??aoiSearchText.length;render();const next=library.querySelector("#fbAoiSearch");next?.focus({preventScroll:true});next?.setSelectionRange(cursor,cursor);});
@@ -486,6 +489,7 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
       const content=document.getElementById("fieldBookContent");
       if (content) content.style.display="none";
       selectorAoi.value="";
+      if(homeRoot)homeRoot.style.display="none";
       library.style.display="block";
       library.scrollIntoView({block:"start",behavior:"smooth"});
     });
@@ -2216,6 +2220,37 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
       }catch(error){console.error(error);msg.textContent=`No se pudo sincronizar: ${error.message}`;syncBtn.disabled=false;syncBtn.textContent="↻ REINTENTAR";}
     });
   }
+  const homeRoot=document.getElementById("fieldBookAppHome");
+  function refreshHome(){
+    const pending=document.getElementById("fbHomePending");
+    if(pending)pending.textContent=String(pendientesSyncCount());
+    const last=document.getElementById("fbHomeLastSync");
+    const stamp=localStorage.getItem("fieldBookCatalogLastSync");
+    if(last)last.textContent=stamp?new Date(stamp).toLocaleString("es-AR"):"Sin registrar";
+    getOfflineBooks().then(rows=>{const el=document.getElementById("fbHomeOffline");if(el)el.textContent=String(rows.length);}).catch(()=>{});
+  }
+  function showLibrary(){
+    if(homeRoot)homeRoot.style.display="none";
+    document.getElementById("fieldBookAnalyticsView")?.remove();
+    const library=document.getElementById("fieldBookVisualLibrary");
+    if(library)library.style.display="block";
+    else if(!Object.keys(layoutsEmbebidos).length)completarSelectorAoi();
+    refreshHome();
+  }
+  window.addEventListener("fieldbook:show-home",()=>{
+    document.getElementById("fieldBookAnalyticsView")?.remove();
+    const library=document.getElementById("fieldBookVisualLibrary");if(library)library.style.display="none";
+    const content=document.getElementById("fieldBookContent");if(content)content.style.display="none";
+    document.body.classList.remove("field-book-book-open","field-book-module-open");
+    if(homeRoot)homeRoot.style.display="block";
+    refreshHome();window.scrollTo(0,0);
+  });
+  document.getElementById("fbHomeBooks")?.addEventListener("click",showLibrary);
+  document.getElementById("fbHomeSync")?.addEventListener("click",()=>{showLibrary();document.getElementById("fbLibrarySync")?.focus();});
+  document.getElementById("fbHomeAnalytics")?.addEventListener("click",()=>{
+    showLibrary();document.getElementById("fbOpenAnalytics")?.click();
+  });
+  refreshHome();
   selectorAoi.disabled=true;
   // Previously downloaded AOIs can be opened without a new network request.
   loadOfflineBooks().then(rows=>{if(rows.length){completarSelectorAoi();selectorAoi.disabled=false;}}).catch(e=>console.warn("Offline books",e));
