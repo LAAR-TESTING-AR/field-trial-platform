@@ -5,6 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Field Book | Field Trial Platform</title>
   <link rel="stylesheet" href="field-book.css?v=42">
+<style>
+#fieldBookLanding{display:none!important}
+body:not(.field-book-book-open) #fieldBookContent{display:none!important}
+#fieldBookAppHome{max-width:1160px;margin:24px auto;padding:26px;color:#174c31;font-family:inherit}
+.fb-home-kpis,.fb-home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:20px}
+.fb-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fb-home-kpi,.fb-home-card{border:1px solid #cdded3;border-radius:18px;background:#fff;padding:21px;box-shadow:0 8px 25px #174c3110}
+.fb-home-kpi strong{display:block;font-size:25px;margin-top:8px}.fb-home-kpi small{color:#63776b}
+.fb-home-card{text-align:left;min-height:170px;cursor:pointer;color:#174c31;font:inherit}
+.fb-home-card strong{display:block;font-size:21px;margin:14px 0 6px}.fb-home-card span{color:#61756a;font-size:13px}
+.fb-home-card.primary{background:linear-gradient(135deg,#124b31,#087242);color:white}.fb-home-card.primary span{color:#e0f3e8}
+.fb-home-card:disabled{opacity:.6;cursor:default}
+@media(max-width:650px){#fieldBookAppHome{padding:14px;margin:8px auto}.fb-home-kpis{grid-template-columns:1fr}.fb-home-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
   <header class="lab-header">
@@ -13,6 +27,22 @@
   </header>
 
   <main class="field-book-app">
+<section id="fieldBookAppHome" aria-label="Field Book Home">
+  <div style="font-size:11px;font-weight:950;letter-spacing:.16em;color:#16834c">FIELD TRIAL PLATFORM · FIELD BOOK</div>
+  <h1 style="font-size:clamp(32px,5vw,48px);margin:12px 0 7px">Tu espacio de trabajo</h1>
+  <p style="color:#607568;margin:0">Prepará los libros y gestioná tus actividades a campo.</p>
+  <div class="fb-home-kpis">
+    <div class="fb-home-kpi"><small>LIBROS OFFLINE</small><strong id="fbHomeOffline">...</strong></div>
+    <div class="fb-home-kpi"><small>REGISTROS PENDIENTES</small><strong id="fbHomePending">...</strong></div>
+    <div class="fb-home-kpi"><small>ÚLTIMA SINCRONIZACIÓN</small><strong id="fbHomeLastSync" style="font-size:17px">Sin registrar</strong></div>
+  </div>
+  <div class="fb-home-grid">
+    <button class="fb-home-card primary" id="fbHomeBooks" type="button"><span style="font-size:34px">📚</span><strong>My Field Books</strong><span>Library, localidades y libros descargados →</span></button>
+    <button class="fb-home-card" id="fbHomeSync" type="button"><span style="font-size:34px">🔄</span><strong>Sync Center</strong><span>Actualizar datos manualmente y revisar pendientes →</span></button>
+    <button class="fb-home-card" id="fbHomeAnalytics" type="button"><span style="font-size:34px">📊</span><strong>Analytics</strong><span>Indicadores y análisis operativos →</span></button>
+    <button class="fb-home-card" type="button" disabled><span style="font-size:34px">📋</span><strong>Reports</strong><span>Coming Soon</span></button>
+  </div>
+</section>
     <section class="fb-library-landing" id="fieldBookLanding">
       <div class="fb-closed-book">
         <div class="fb-closed-book-spine"></div>
@@ -48,7 +78,7 @@
   });
 </script>
 <script src="data/settings/field-book-settings-data.js"></script>
-  <script src="field-book.js?v=20"></script>
+  <script src="field-book.js?v=23"></script>
   <script>
   (() => {
     const pages = [
