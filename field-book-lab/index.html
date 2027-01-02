@@ -9,6 +9,7 @@
 <body>
   <header class="lab-header">
     <div class="lab-title">FIELD BOOK</div>
+    <button id="fieldBookReturnFTP" type="button" aria-label="Volver al Dashboard de FTP" style="margin-left:auto;display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;border:1px solid rgba(255,255,255,.5);border-radius:10px;background:rgba(255,255,255,.13);color:#fff;font-size:12px;font-weight:850;cursor:pointer;white-space:nowrap">← FTP Dashboard</button>
   </header>
 
   <main class="field-book-app">
@@ -40,7 +41,13 @@
     </section>
   </main>
 
-  <script src="data/settings/field-book-settings-data.js"></script>
+  <script>
+  document.getElementById('fieldBookReturnFTP').addEventListener('click', () => {
+    const role = (localStorage.getItem('userRole') || '').trim().toLowerCase();
+    window.location.assign(role === 'viewer' ? '../viewer.html' : role === 'editor' ? '../platform.html' : '../login.html');
+  });
+</script>
+<script src="data/settings/field-book-settings-data.js"></script>
   <script src="field-book.js?v=14"></script>
   <script>
   (() => {
