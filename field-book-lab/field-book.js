@@ -2246,25 +2246,42 @@ Si continuás, el Field Book se cerrará igualmente y los pendientes quedarán r
     refreshHome();window.scrollTo(0,0);
   });
   document.getElementById("fbHomeBooks")?.addEventListener("click",showLibrary);
-  document.getElementById("fbHomeSync")?.addEventListener("click",()=>{
-    const panel=document.getElementById("fbSyncCenterPanel");panel.hidden=!panel.hidden;
-    if(!panel.hidden)panel.scrollIntoView({behavior:"smooth",block:"nearest"});
-  });
-  document.getElementById("fbHomeSyncNow")?.addEventListener("click",()=>{
-    const btn=document.getElementById("fbLibrarySync"), msg=document.getElementById("fbHomeSyncMessage");
-    if(!btn){msg.textContent="Primero cargá la Library desde My Field Books.";return;}
-    btn.click();msg.textContent="Sincronización iniciada. Revisá la última actualización al finalizar.";
-    const observer=new MutationObserver(()=>{
-      const status=document.getElementById("fbLibrarySyncStatus")?.textContent||"";
-      if(status)msg.textContent=status;
-      if(!btn.disabled){refreshHome();observer.disconnect();}
-    });observer.observe(btn,{attributes:true,childList:true,subtree:true});
-  });
-  document.getElementById("fbHomeSendPending")?.addEventListener("click",()=>{
-    document.getElementById("fieldBookSyncButton")?.click();
-    refreshHome();
-  });
-  document.getElementById("fbHomeAnalytics")?.addEventListener("click",()=>{
+      let smartRunning=false,smartError="";
+    function renderSmartSync(){
+      const card=document.getElementById("fbHomeSync"),label=document.getElementById("fbHomeSyncStatus"),send=document.getElementById("fbHomeSendPending"),sync=document.getElementById("fbHomeSyncNow");
+      if(!card||!label)return;
+      const count=pendientesSyncCount(),stamp=localStorage.getItem("fieldBookCatalogLastSync");
+      const state=smartRunning?"running":smartError?"error":!navigator.onLine?"offline":count?"pending":stamp?"ok":"pending";
+      card.dataset.state=state;
+      label.textContent=state==="running"?"● SINCRONIZANDO...":state==="error"?"● ERROR DE SINCRONIZACIÓN":state==="offline"?"● SIN CONEXIÓN":state==="pending"?(count?`${count} REGISTROS PENDIENTES`:"● REQUIERE SINCRONIZAR"):"✓ TODO SINCRONIZADO";
+      if(send){send.hidden=count===0;send.disabled=smartRunning||!navigator.onLine;}
+      if(sync)sync.disabled=smartRunning||!navigator.onLine;
+    }
+    document.getElementById("fbHomeSyncNow")?.addEventListener("click",async()=>{
+      if(smartRunning)return;
+      const msg=document.getElementById("fbHomeSyncMessage");
+      if(!navigator.onLine){msg.textContent="Sin conexión. Los libros offline siguen disponibles.";renderSmartSync();return;}
+      smartRunning=true;smartError="";msg.textContent="Actualizando planos, settings y planificación...";renderSmartSync();
+      try{
+        await cargarLayoutsDesdeSharePoint();
+        if(!Object.keys(layoutsEmbebidos).length)throw new Error("No se encontraron AOI");
+        localStorage.setItem("fieldBookCatalogLastSync",new Date().toISOString());
+        completarSelectorAoi();selectorAoi.disabled=false;
+        msg.textContent="Catálogo actualizado correctamente.";
+        cargarFieldBookAnalytics("ALL").catch(error=>console.warn("Analytics no disponible",error));
+      }catch(error){smartError=String(error.message||error);msg.textContent=smartError;}
+      finally{smartRunning=false;refreshHome();renderSmartSync();}
+    });
+    document.getElementById("fbHomeSendPending")?.addEventListener("click",async()=>{
+      if(smartRunning)return;
+      const msg=document.getElementById("fbHomeSyncMessage");smartRunning=true;smartError="";msg.textContent="Enviando registros pendientes...";renderSmartSync();
+      try{const result=await sincronizarPendientes({manual:false});if(result.failed||result.remaining)throw new Error(`${result.remaining} registros siguen pendientes`);msg.textContent="Registros enviados correctamente.";}
+      catch(error){smartError=String(error.message||error);msg.textContent=smartError;}
+      finally{smartRunning=false;refreshHome();renderSmartSync();}
+    });
+    window.addEventListener("online",renderSmartSync);window.addEventListener("offline",renderSmartSync);
+    renderSmartSync();
+document.getElementById("fbHomeAnalytics")?.addEventListener("click",()=>{
     showLibrary();document.getElementById("fbOpenAnalytics")?.click();
   });
   refreshHome();
