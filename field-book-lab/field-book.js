@@ -1549,6 +1549,25 @@ const FIELD_BOOK_SAVE_URL = "https://614eb69dae3de7e79ee743c51a72c5.1c.environme
     volverInicioFieldBook();
   }
 
+  // Mobile-only layout: keep Field Map within the same viewport width as Issues Map.
+  if (!document.getElementById("fbMobileFieldMapFix")) {
+    const style=document.createElement("style");
+    style.id="fbMobileFieldMapFix";
+    style.textContent=`@media(max-width:700px){
+      #fieldBookContent,#fieldBookContent>div,#fieldBookLayoutView{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+      #fieldBookContent>div{padding:10px!important;overflow-x:hidden!important}
+      #fieldBookLayoutView:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important}
+      #fieldBookLayoutView>section{min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:10px!important}
+      #fieldBookLayoutView>section>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
+      #fieldBookLayoutView>section>div:first-child>div{min-width:0!important;max-width:100%!important}
+      #fieldBookLayoutView .fb-field-map-viewport{display:block!important;min-width:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:8px!important}
+      #fieldBookLayoutView>aside{min-width:0!important;max-width:100%!important;max-height:none!important;box-sizing:border-box!important}
+      #fieldBookRealDetail{overflow-wrap:anywhere}
+      #fieldBookRealDetail>div{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      #fieldBookLayoutView .field-book-stake-summary{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+    }`;
+    document.head.appendChild(style);
+  }
   function activarVistaFieldBook(vista) {
     // Any transient Field Map gesture UI belongs only to the layout page.
     // Close it as soon as the user navigates to another book page.
