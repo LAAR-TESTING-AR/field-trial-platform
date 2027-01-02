@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Field Book | Field Trial Platform</title>
-  <link rel="stylesheet" href="field-book.css?v=43">
+  <link rel="stylesheet" href="field-book.css?v=42">
 <style>
 #fieldBookLanding{display:none!important}
 .lab-header .field-book-sync-controls{display:none!important}
@@ -96,7 +96,7 @@ body:not(.field-book-book-open) #fieldBookContent{display:none!important}
   });
 </script>
 <script src="data/settings/field-book-settings-data.js"></script>
-  <script src="field-book.js?v=28"></script>
+  <script src="field-book.js?v=31"></script>
   <script>
   (() => {
     const pages = [
@@ -327,6 +327,33 @@ body:not(.field-book-book-open) #fieldBookContent{display:none!important}
       updateChrome(requestedIndex);
       window.scrollTo({ top:0, behavior:"smooth" });
     });
+    // Book-like swipe navigation. Leave map panning, forms and nested scrollers alone.
+    let fbSwipeStart = null;
+    const fbSwipeIgnore = ".fb-field-map-viewport,.fb-issues-map-viewport,.fb-plot-map-viewport,.fb-field-coordinate-map,input,textarea,select,button,[contenteditable],.fb-shift-gesture-bar,.fb-report-overlay";
+    document.addEventListener("touchstart", event => {
+      fbSwipeStart = null;
+      if (!document.body.classList.contains("field-book-book-open") || locked || event.touches.length !== 1) return;
+      const shell = event.target.closest?.(".fb-book-shell");
+      if (!shell || event.target.closest?.(fbSwipeIgnore)) return;
+      const t = event.touches[0];
+      fbSwipeStart = {x:t.clientX, y:t.clientY, time:Date.now(), target:event.target};
+    }, {passive:true});
+    document.addEventListener("touchend", event => {
+      const start = fbSwipeStart;
+      fbSwipeStart = null;
+      if (!start || locked || event.changedTouches.length !== 1) return;
+      const t = event.changedTouches[0];
+      const dx = t.clientX - start.x, dy = t.clientY - start.y;
+      if (Math.abs(dx) < 75 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now()-start.time > 1100) return;
+      // If a nested panel can scroll horizontally, the gesture belongs to it.
+      let el = start.target;
+      while (el && !el.classList?.contains("fb-book-shell")) {
+        if (el.scrollWidth > el.clientWidth + 12 && getComputedStyle(el).overflowX !== "visible") return;
+        el = el.parentElement;
+      }
+      goTo(currentPage + (dx < 0 ? 1 : -1));
+    }, {passive:true});
+    document.addEventListener("touchcancel", () => { fbSwipeStart = null; }, {passive:true});
     const observer = new MutationObserver(() => ensureBook());
     observer.observe(document.getElementById("fieldBookContent"), { childList: true, subtree: true });
     document.addEventListener("keydown", event => {
